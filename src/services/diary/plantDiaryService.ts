@@ -36,6 +36,7 @@ export interface DiaryEntry {
   scanId?: string;
   photoUrl: string;
   notes: string;
+  treatment?: string;
   assessmentLabel?: string;
   confidence?: number;
   createdAt: string;
@@ -92,7 +93,7 @@ export function buildCarePlanFromScan(params: {
     });
   }
 
-  for (const [idx, mgmt] of (kbEntry.generalManagement || []).slice(0, 3).entries()) {
+  for (const [idx, mgmt] of (isUncertain ? [] : kbEntry.generalManagement || []).slice(0, 3).entries()) {
     tasks.push({
       id: `task-mgmt-${idx}`,
       label: mgmt,
@@ -101,7 +102,7 @@ export function buildCarePlanFromScan(params: {
     });
   }
 
-  for (const [idx, prev] of (kbEntry.preventativeMeasures || []).slice(0, 2).entries()) {
+  for (const [idx, prev] of (isUncertain ? [] : kbEntry.preventativeMeasures || []).slice(0, 2).entries()) {
     tasks.push({
       id: `task-prev-${idx}`,
       label: prev,
@@ -112,7 +113,7 @@ export function buildCarePlanFromScan(params: {
 
   tasks.push({
     id: 'task-followup-photo',
-    label: `Capture a follow-up leaf photo in ${interval} days to compare lesion progression in Plant Diary.`,
+    label: "Take a new photo when the next check is due.",
     completed: false,
     source: 'monitoring'
   });

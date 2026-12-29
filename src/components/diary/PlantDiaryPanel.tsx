@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Plus, CheckCircle2, Circle, Camera, AlertTriangle, CalendarPlus, X, Trash2 } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { ArrowLeftRight, Plus, CheckCircle2, Circle, Camera, AlertTriangle, CalendarPlus, X, Trash2 } from 'lucide-react';
 import type { CropId, FullAnalysisResult } from '../../models/types';
 import { CROPS_DATA } from '../../data/cropsData';
 import { downloadReminderIcs, getReminderStatus, type CarePlan, type DiaryEntry, type PlantProfile } from '../../services/diary/plantDiaryService';
@@ -7,6 +7,7 @@ import { useTranslation } from '../../i18n/i18nContext';
 import { getDiaryCopy } from './diaryCopy';
 
 interface PlantDiaryPanelProps {
+  now: Date;
   profiles: PlantProfile[];
   carePlans: CarePlan[];
   entries: DiaryEntry[];
@@ -18,7 +19,7 @@ interface PlantDiaryPanelProps {
   onCreateFromScan: (result: FullAnalysisResult, existingPlantId?: string) => void;
   onToggleTask: (planId: string, taskId: string) => void;
   onUpdateReminder: (planId: string, days: number) => void;
-  onAddDiaryEntry: (data: { plantId: string; photoUrl: string; notes: string }) => void;
+  onAddDiaryEntry: (data: { plantId: string; photoUrl: string; notes: string; assessmentLabel?: string; treatment?: string }) => void;
   onDeletePlant: (plantId: string) => void;
   onDeleteEntry: (entryId: string) => void;
 }
@@ -31,6 +32,7 @@ const daysUntil = (iso: string) => Math.max(1, Math.ceil((new Date(iso).getTime(
 /** Shrinks a photo to at most 640 px so the diary fits in the phone's storage. */
 function readPhoto(file: File, done: (dataUrl: string) => void) {
   const reader = new FileReader();
+  reader.onerror = () => done('');
   reader.onloadend = () => {
     if (typeof reader.result !== 'string') return;
     const raw = reader.result;
@@ -56,6 +58,7 @@ const btnPrimary = 'inline-flex items-center justify-center gap-1.5 h-10 px-4 ro
 const btnSecondary = 'inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-surface border border-line text-ink text-[13px] font-semibold hover:border-brand/40';
 
 export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
+  now,
   profiles,
   carePlans,
   entries,
@@ -78,6 +81,17 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
   const [newCrop, setNewCrop] = useState<CropId>('tomato');
   const [photo, setPhoto] = useState('');
   const [note, setNote] = useState('');
+  const [treatment,setTreatment] = useState('');
+  const [condition,setCondition] = useState('');
+  const [reveal,setReveal] = useState(50);
+  const [compareLeftId,setCompareLeftId] = useState('');
+  const [compareRightId,setCompareRightId] = useState('');
+  const version = useRef(0);
+  const [loading,setLoading] = useState(false);
+  const labels = locale === 'ml'
+    ? ['മെച്ചപ്പെട്ടു','അതേപോലെ','മോശമായി','നൽകിയ പരിചരണം','മുമ്പ്','ശേഷം','താരതമ്യം ചെയ്യാൻ നീക്കുക']
+    : locale === 'hi' ? ['बेहतर','वही','बदतर','देखभाल या उपचार','पहले','बाद में','तुलना करने के लिए खिसकाएँ']
+    : ['Better','Same','Worse','Care or treatment given','Before','After','Slide across the photo to compare dates.'];
   const fileRef = useRef<HTMLInputElement>(null);
 
   const activePlantId = selectedPlantId && profiles.some((p) => p.id === selectedPlantId)
@@ -86,14 +100,31 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
   const activePlant = profiles.find((p) => p.id === activePlantId) || null;
   // Plans and entries are stored newest first.
   const plans = carePlans.filter((cp) => cp.plantId === activePlantId);
-  const plan = plans[0];
+  const plan = plans[0]?.isUncertain
+    ? {...plans[0], tasks:plans[0].tasks.filter(task=>task.source!=='curated-kb')}
+    : plans[0];
   const olderPlans = plans.slice(1);
-  const plantEntries = entries.filter((e) => e.plantId === activePlantId);
-  const withPhotos = plantEntries.filter((e) => e.photoUrl);
-  const first = withPhotos[withPhotos.length - 1];
-  const latest = withPhotos[0];
+  const plantEntries = entries.filter((e) => e.plantId === activePlantId).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+  const photos = plantEntries.filter((e) => e.photoUrl);
+  const first = photos[photos.length - 1];
+  const latest = photos[0];
 
-  const latestScanSaved = Boolean(latestScan && entries.some((e) => e.scanId && e.scanId === latestScan.scanId));
+  useEffect(()=>{
+    version.current++;
+    setPhoto(''); setNote(''); setCondition(''); setTreatment(''); setLoading(false);
+  }, [activePlantId]);
+  useEffect(()=>{
+    setCompareLeftId(first?.id || '');
+    setCompareRightId(latest?.id || '');
+    setReveal(50);
+  }, [first?.id, latest?.id]);
+  const leftEntry = photos.find(e => e.id === compareLeftId);
+  const rightEntry = photos.find(e => e.id === compareRightId);
+  const photoDate = (e: DiaryEntry) => new Date(e.createdAt).toLocaleString(undefined, {
+    day:'numeric',month:'short',hour:'numeric',minute:'2-digit'
+  });
+  const matchingPlant = activePlant && activePlant.cropId === latestScan?.crop.id ? activePlant : null;
+  const latestScanSaved = Boolean(latestScan && entries.some((e) => e.scanId && e.scanId === latestScan.scanId && e.createdAt === latestScan.timestamp));
 
   const createPlant = (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,8 +136,9 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
   };
 
   const saveFollowUp = () => {
-    if (!activePlantId || (!photo && !note.trim())) return;
-    onAddDiaryEntry({ plantId: activePlantId, photoUrl: photo, notes: note.trim() || c.followUpPhoto });
+    if (!activePlantId || (loading || (!photo && !note.trim() && !condition && !treatment.trim()))) return;
+    onAddDiaryEntry({ plantId: activePlantId, photoUrl: photo, notes: note.trim() || (photo ? c.followUpPhoto : ''), treatment: treatment.trim(), assessmentLabel:condition || undefined });
+    setCondition(''); setTreatment('');
     setPhoto('');
     setNote('');
   };
@@ -172,7 +204,7 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
       {latestScan && !latestScanSaved && (
         <button
           type="button"
-          onClick={() => onCreateFromScan(latestScan, activePlantId || undefined)}
+          onClick={() => onCreateFromScan(latestScan, matchingPlant?.id)}
           className="w-full flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 pr-4 text-left hover:border-brand/40"
         >
           <img src={latestScan.imageUrl} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
@@ -181,7 +213,7 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
             <span className="block text-sm font-semibold text-ink truncate">{latestScan.disease.name}</span>
           </span>
           <span className="text-[13px] font-semibold text-brand shrink-0">
-            {activePlant ? c.addTo(activePlant.name) : c.startCarePlan}
+            {matchingPlant ? c.addTo(matchingPlant.name) : c.startCarePlan}
           </span>
         </button>
       )}
@@ -204,6 +236,7 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
               }`}
             >
               {p.name}
+              {carePlans.find(cp=>cp.plantId===p.id && Date.parse(cp.nextCheckAt)<=now.getTime()) && <span className="ml-1" title={c.timeToCheck}>⏰</span>}
             </button>
           ))}
         </div>
@@ -243,7 +276,7 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
             ) : (
               <>
                 {(() => {
-                  const reminder = getReminderStatus(plan.nextCheckAt);
+                  const reminder = getReminderStatus(plan.nextCheckAt,now);
                   return (
                     <div className={`rounded-2xl p-3 flex flex-wrap items-center gap-x-3 gap-y-2 ${reminder.isDue ? 'bg-warn-soft' : 'bg-brand-soft/60'}`}>
                       <span className={`text-sm font-semibold flex-1 min-w-[10rem] ${reminder.isDue ? 'text-warn' : 'text-brand-ink'}`}>
@@ -318,26 +351,52 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
             )}
           </section>
 
-          {/* Progress: first photo next to the latest one */}
-          {first && latest && first.id !== latest.id && (
-            <section className={`${card} space-y-3`}>
-              <h2 className="text-base font-bold text-ink">{c.gettingBetter}</h2>
-              <div className="grid grid-cols-2 gap-3">
-                {[{ label: c.first, e: first }, { label: c.latest, e: latest }].map(({ label, e }) => (
-                  <figure key={label} className="space-y-1.5">
-                    <img src={e.photoUrl} alt={c.photoOf(label)} className="w-full aspect-square object-cover rounded-2xl border border-line" />
-                    <figcaption className="text-[12px] text-ink-2">
-                      <span className="font-semibold text-ink">{label}</span> · {shortDate(e.createdAt)}
-                    </figcaption>
-                  </figure>
-                ))}
+          {photos.length > 1 && leftEntry && rightEntry && (
+            <section className="rounded-3xl border border-line bg-surface p-4 space-y-3">
+              <h3 className="flex gap-2 items-center font-bold"><ArrowLeftRight size={18}/> {c.gettingBetter}</h3>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  {label:labels[4], entry:leftEntry, set:setCompareLeftId},
+                  {label:labels[5], entry:rightEntry, set:setCompareRightId}
+                ].map(side=><label key={side.label} className="text-sm min-w-0 font-semibold">{side.label}
+                  <select className="block mt-1 w-full bg-surface text-ink rounded-xl border border-line px-1 h-10 text-xs font-normal"
+                    value={side.entry.id} onChange={e=>side.set(e.target.value)}>
+                    {photos.map((photo,i)=><option key={photo.id} value={photo.id}
+                      disabled={side.label===labels[4] ? i<=photos.indexOf(rightEntry) : i>=photos.indexOf(leftEntry)}>
+                      {photoDate(photo)} · {photos.length-i}
+                    </option>)}
+                  </select>
+                </label>)}
               </div>
+              <div className="relative rounded-2xl overflow-hidden aspect-[4/3] bg-subtle focus-within:ring-2 focus-within:ring-brand" dir="ltr">
+                <img src={rightEntry.photoUrl} alt="After" className="w-full h-full object-contain" />
+                <div className="absolute inset-0 bg-subtle" style={{clipPath:'inset(0 '+(100-reveal)+'% 0 0)'}}>
+                  <img src={leftEntry.photoUrl} alt="Before" className="w-full h-full object-contain" />
+                </div>
+                <span style={{left:reveal+'%'}} className="absolute top-0 bottom-0 border-l-2 border-white drop-shadow">
+                  <ArrowLeftRight size={32} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 bg-surface text-brand p-1.5 rounded-full"/>
+                </span>
+                <input type="range" min="0" max="100" value={reveal} aria-label={c.gettingBetter}
+                  onChange={e=>setReveal(Number(e.target.value))}
+                  className="absolute inset-0 h-full w-full opacity-0 cursor-ew-resize" />
+              </div>
+              <p className="text-xs text-ink-2">{labels[6]}</p>
             </section>
           )}
 
           {/* Add a follow-up */}
           <section className={`${card} space-y-3`}>
             <h2 className="text-base font-bold text-ink">{c.addFollowUp}</h2>
+            <div className="flex flex-wrap gap-2">
+              {labels.slice(0,3).map(label=>
+                <button key={label} type="button" aria-pressed={condition===label}
+                  onClick={()=>setCondition(condition===label?'':label)}
+                  className="flex-1 rounded-xl border border-line text-sm px-2 min-h-11 font-semibold aria-pressed:bg-brand aria-pressed:text-white">{label}</button>)}
+            </div>
+            <label className="block text-sm font-semibold">{labels[3]}
+              <input type="text" value={treatment} onChange={e=>setTreatment(e.target.value)}
+                className="mt-2 block w-full h-11 px-3 border border-line bg-surface text-ink font-normal rounded-xl" />
+            </label>
             <input
               ref={fileRef}
               type="file"
@@ -345,7 +404,13 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) readPhoto(file, setPhoto);
+                if (file) {
+                  const ticket = ++version.current;
+                  setLoading(true);
+                  readPhoto(file, url => {
+                    if (ticket===version.current) { setPhoto(url); setLoading(false); }
+                  });
+                }
                 e.target.value = '';
               }}
             />
@@ -371,7 +436,7 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
                 className="flex-1 min-w-0 rounded-xl border border-line bg-surface p-3 text-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-brand focus:ring-4 focus:ring-brand/10"
               />
             </div>
-            <button type="button" onClick={saveFollowUp} disabled={!photo && !note.trim()} className={btnPrimary}>
+            <button type="button" onClick={saveFollowUp} disabled={loading || (!photo && !note.trim() && !condition && !treatment.trim())} className={btnPrimary}>
               {c.saveFollowUp}
             </button>
           </section>
@@ -392,7 +457,8 @@ export const PlantDiaryPanel: React.FC<PlantDiaryPanelProps> = ({
                       {shortDate(entry.createdAt)}
                       {entry.assessmentLabel ? ` · ${entry.assessmentLabel}` : ''}
                     </p>
-                    <p className="text-ink-2 line-clamp-2">{entry.notes}</p>
+                    {entry.treatment && <p className="text-ink break-words">{labels[3]} · {entry.treatment}</p>}
+                    {entry.notes && <p className="text-ink-2 break-words">{entry.notes}</p>}
                   </div>
                   <button
                     type="button"

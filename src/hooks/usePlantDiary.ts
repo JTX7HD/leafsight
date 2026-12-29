@@ -27,20 +27,29 @@ export function usePlantDiary() {
   const [profiles, setProfiles] = useState<PlantProfile[]>(() => loadJsonArray<PlantProfile>(PROFILES_KEY));
   const [carePlans, setCarePlans] = useState<CarePlan[]>(() => loadJsonArray<CarePlan>(CARE_PLANS_KEY));
   const [entries, setEntries] = useState<DiaryEntry[]>(() => loadJsonArray<DiaryEntry>(DIARY_ENTRIES_KEY));
+  // A phone can stay asleep or in the field overnight with this view open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const interval = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
   const [storageError, setStorageError] = useState<string | null>(null);
 
-  const persist = (key: string, value: unknown) => {
+  useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+      localStorage.setItem(CARE_PLANS_KEY, JSON.stringify(carePlans));
+      localStorage.setItem(DIARY_ENTRIES_KEY, JSON.stringify(entries));
       setStorageError(null);
     } catch {
-      setStorageError('Browser storage limit reached. Consider removing older photos before saving new entries.');
+      setStorageError('Storage is full or unavailable. Changes may only last until this page closes.');
     }
-  };
-
-  useEffect(() => { persist(PROFILES_KEY, profiles); }, [profiles]);
-  useEffect(() => { persist(CARE_PLANS_KEY, carePlans); }, [carePlans]);
-  useEffect(() => { persist(DIARY_ENTRIES_KEY, entries); }, [entries]);
+  }, [profiles, carePlans, entries]);
 
   const createProfile = (data: { name: string; cropId: CropId; location: string; notes: string }): PlantProfile => {
     const profile: PlantProfile = {
@@ -56,13 +65,17 @@ export function usePlantDiary() {
   };
 
   const createFromScan = (result: FullAnalysisResult, existingPlantId?: string): { profile: PlantProfile; plan: CarePlan; entry: DiaryEntry } => {
-    let targetProfile = profiles.find((p) => p.id === existingPlantId);
+    const entryForScan = entries.find(e => e.scanId === result.scanId && e.createdAt === result.timestamp);
+    const linked = profiles.find(p => p.id === entryForScan?.plantId && p.cropId === result.crop.id);
+    const existingPlan = carePlans.find(cp => cp.plantId === linked?.id && cp.scanId === result.scanId);
+    if (entryForScan && linked && existingPlan) return {profile: linked, plan: existingPlan, entry: entryForScan};
+    let targetProfile = profiles.find((p) => p.id === existingPlantId && p.cropId === result.crop.id);
     if (!targetProfile) {
       targetProfile = createProfile({
         name: `${result.crop.name} Plot`,
         cropId: result.crop.id,
         location: 'Field Scan',
-        notes: `Started from a scan`
+        notes: 'Started from a scan'
       });
     }
 
@@ -115,6 +128,7 @@ export function usePlantDiary() {
     plantId: string;
     photoUrl: string;
     notes: string;
+    treatment?: string;
     assessmentLabel?: string;
     confidence?: number;
   }): DiaryEntry => {
@@ -123,11 +137,17 @@ export function usePlantDiary() {
       plantId: data.plantId,
       photoUrl: data.photoUrl,
       notes: data.notes.trim(),
+      treatment: data.treatment?.trim(),
       assessmentLabel: data.assessmentLabel,
       confidence: data.confidence,
       createdAt: new Date().toISOString()
     };
     setEntries((prev) => [entry, ...prev]);
+    // Only an actual observation completes a due check.
+    if (data.assessmentLabel || data.photoUrl) {
+      setCarePlans(prev => prev.map(plan => plan.plantId === data.plantId && Date.parse(plan.nextCheckAt) <= Date.now()
+        ? {...plan, nextCheckAt: addDaysIso(entry.createdAt, plan.reminderIntervalDays)} : plan));
+    }
     return entry;
   };
 
@@ -143,6 +163,9 @@ export function usePlantDiary() {
   };
 
   return {
+    deletePlant,
+    deleteEntry,
+    now,
     profiles,
     carePlans,
     entries,
@@ -151,8 +174,6 @@ export function usePlantDiary() {
     createFromScan,
     toggleCareTask,
     updateReminderInterval,
-    addDiaryEntry,
-    deletePlant,
-    deleteEntry
+    addDiaryEntry
   };
 }

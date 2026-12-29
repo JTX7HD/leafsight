@@ -28,12 +28,12 @@ export const en: TranslationDictionary = {
     subtitle: 'Select your crop and take a clear photo of the affected leaf in natural lighting.',
     step1: 'Step 1: Choose your crop',
     step2: 'Step 2: Add a leaf photo',
-    noPhoto: 'No photo selected yet',
+    noPhoto: 'Tap to choose a leaf photo',
     photoAdvice: 'Center the affected leaf and avoid shadows or high glare for the clearest result.',
     openCamera: 'Open camera',
     uploadPhoto: 'Upload photo',
     orSelectDemo: 'Or try a sample leaf',
-    checkLeafBtn: 'Check this leaf',
+    checkLeafBtn: 'Check my leaf',
     retake: 'Retake photo',
     selectAnother: 'Select another image',
     dropNotice: 'Drop leaf photo here',
@@ -41,7 +41,7 @@ export const en: TranslationDictionary = {
     fileTooLarge: 'Image file is too large (> 10 MB). Please choose a smaller photo.'
   },
   pipeline: {
-    evaluating: 'Evaluating Leaf Pathology...',
+    evaluating: 'Checking your leaf...',
     runningStages: 'Running Modular Pipeline: Quality Check → YOLO Detection → SAM Segmentation → Disease Classification → LIME Explainability.',
     stage1Name: '1. Image Quality Inspection',
     stage1Desc: 'Verifying lighting, focus, and leaf visibility...',
@@ -64,7 +64,7 @@ export const en: TranslationDictionary = {
   results: {
     imageAnalyzed: 'Image analyzed',
     yoloConfidence: 'YOLO Confidence',
-    diseaseClassification: 'Disease classification',
+    diseaseClassification: 'What we found',
     uncertainCondition: 'Preliminary Suspected Condition (Uncertain)',
     topConfidence: 'Top Confidence:',
     margin: 'Margin:',
@@ -86,8 +86,8 @@ export const en: TranslationDictionary = {
     runnerUp: 'Alternative Runner-Up:'
   },
   uncertainty: {
-    ambiguousTitle: 'Ambiguous Diagnosis — Leading Classes Are Close',
-    lowConfidenceTitle: 'Prediction Uncertainty — Low Confidence',
+    ambiguousTitle: 'Two results look similar',
+    lowConfidenceTitle: 'This match is uncertain',
     closeScores: 'Two diseases have similar prediction scores',
     expertAdvice: 'The diagnosis is uncertain. Try another clear photo or ask an agricultural expert.'
   },

@@ -9,7 +9,9 @@ export const useCameraStream = () => {
   // Always-current handle on the live stream, so cleanup never works from a stale closure.
   const streamRef = useRef<MediaStream | null>(null);
 
+  const request = useRef(0);
   const releaseStream = () => {
+    request.current++;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
   };
@@ -27,8 +29,9 @@ export const useCameraStream = () => {
       return false;
     }
 
+    releaseStream();
+    const ticket = request.current;
     try {
-      releaseStream();
 
       const mediaStream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -39,6 +42,10 @@ export const useCameraStream = () => {
         audio: false
       });
 
+      if (ticket !== request.current) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        return false;
+      }
       streamRef.current = mediaStream;
       setStream(mediaStream);
       setIsCameraActive(true);
@@ -46,6 +53,7 @@ export const useCameraStream = () => {
       // attached in the effect below (after that render) rather than here.
       return true;
     } catch (err: any) {
+      if (ticket !== request.current) return false;
       console.error('Camera access error:', err);
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
         setCameraError('Camera permission denied. Please enable camera access in your browser settings.');
@@ -63,11 +71,11 @@ export const useCameraStream = () => {
     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'));
   };
 
+  const previousFacing = useRef(facingMode);
   useEffect(() => {
-    if (isCameraActive) {
-      startCamera();
-    }
-  }, [facingMode]);
+    if (previousFacing.current !== facingMode && isCameraActive) void startCamera();
+    previousFacing.current = facingMode;
+  }, [facingMode, isCameraActive, startCamera]);
 
   // Attach the stream once the <video> element exists.
   useEffect(() => {
@@ -81,7 +89,7 @@ export const useCameraStream = () => {
   useEffect(() => releaseStream, []);
 
   const capturePhoto = useCallback((): string | null => {
-    if (!videoRef.current || !isCameraActive) return null;
+    if (!videoRef.current || !isCameraActive || videoRef.current.readyState < 2) return null;
 
     const video = videoRef.current;
     const canvas = document.createElement('canvas');

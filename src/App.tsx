@@ -13,6 +13,7 @@ import { APP_UPDATED_MESSAGE, clearModelSessionCache } from "./services/onnx/mod
 import { getReminderStatus } from "./services/diary/plantDiaryService";
 import { useScanHistory } from "./hooks/useScanHistory";
 import { usePlantDiary } from "./hooks/usePlantDiary";
+import { CameraGuide } from "./components/scanner/CameraGuide";
 import { useCameraStream } from "./hooks/useCameraStream";
 import { prepareImageForAnalysis } from "./utils/resizeImage";
 import { isCropReadyOffline, offlineSupported, OFFLINE_CROPS } from "./utils/offline";
@@ -33,6 +34,7 @@ import { AgriChatPanel } from "./components/chat/AgriChatPanel";
 import { PlantDiaryPanel } from "./components/diary/PlantDiaryPanel";
 import { I18nProvider, useTranslation } from "./i18n/i18nContext";
 import { LanguageSelector } from "./components/common/LanguageSelector";
+import { FieldHome } from "./components/home/FieldHome";
 import { HomeExperience } from "./components/home/HomeExperience";
 import { OfflinePanel } from "./components/offline/OfflinePanel";
 import { DemoPhotosView } from "./components/demo/DemoPhotosView";
@@ -52,7 +54,7 @@ import { confidenceWords, shortDiseaseName, statusFromScan } from "./utils/asses
 /* ---------------------------------------------------------
    ROUTING (hash based, so the browser Back button works)
 --------------------------------------------------------- */
-const VIEWS = ["home", "dashboard", "scan", "analysis", "results", "agrichat", "diary", "history", "offline", "demo", "field", "kvk"] as const;
+const VIEWS = ["home", "story", "dashboard", "scan", "analysis", "results", "agrichat", "diary", "history", "offline", "demo", "field", "kvk"] as const;
 type View = (typeof VIEWS)[number];
 type SetView = (v: View) => void;
 
@@ -462,8 +464,10 @@ function DashboardView({
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 function ScanView({
-  selectedCropId, onSelectCrop, selectedImage, onImageSelected, onStartAnalysis, onOpenOffline,
+  selectedCropId, onSelectCrop, pendingUpload, onUploadRead, selectedImage, onImageSelected, onStartAnalysis, onOpenOffline,
 }: {
+  pendingUpload: File | null;
+  onUploadRead: (file: null) => void;
   selectedCropId: CropId;
   onSelectCrop: (cropId: CropId) => void;
   selectedImage: string | null;
@@ -478,6 +482,12 @@ function ScanView({
   const [dragging, setDragging] = useState(false);
   const { videoRef, isCameraActive, cameraError, startCamera, stopCamera, capturePhoto } = useCameraStream();
   const offlineReady = useOfflineReady(selectedCropId);
+  useEffect(() => {
+    if (isCameraActive) videoRef.current?.scrollIntoView({block:"center", behavior:"instant"});
+  }, [isCameraActive, videoRef]);
+
+  const ml = locale === "ml";
+  const hi = locale === "hi";
   const guidanceCopy = getPhotoGuidanceCopy(locale);
   const [guidance, setGuidance] = useState<PhotoGuidance | null>(null);
 
@@ -492,7 +502,7 @@ function ScanView({
     return () => { cancelled = true; };
   }, [selectedImage, locale]);
 
-  const readFile = (file: File | undefined) => {
+  const readFile = useCallback((file: File | undefined) => {
     if (!file) return;
     if (!file.type.startsWith("image/")) return setFileError(t.scan.invalidFormat);
     if (file.size > MAX_UPLOAD_BYTES) return setFileError(t.scan.fileTooLarge);
@@ -500,33 +510,191 @@ function ScanView({
     prepareImageForAnalysis(file)
       .then(onImageSelected)
       .catch(() => setFileError(t.scan.invalidFormat));
-  };
+  }, [onImageSelected, t.scan]);
+
+  useEffect(() => {
+    if (pendingUpload) { readFile(pendingUpload); onUploadRead(null); }
+  }, [pendingUpload, onUploadRead, readFile]);
 
   const handleCapture = () => {
     const photo = capturePhoto();
     if (photo) {
-      stopCamera();
       prepareImageForAnalysis(photo).then(onImageSelected).catch(() => onImageSelected(photo));
     }
   };
 
   const samples = [
-    { name: "Tomato", note: "Late blight", crop: "tomato" as CropId, url: "/samples/tomato_sample.jpg" },
-    { name: "Potato", note: "Early blight", crop: "potato" as CropId, url: "/samples/potato_sample.jpg" },
-    { name: "Chilli", note: "Bacterial spot", crop: "chilli" as CropId, url: "/samples/chilli_sample.jpg" },
-    { name: "Maize", note: "Northern leaf blight", crop: "maize" as CropId, url: "/samples/maize_sample.jpg" },
-    { name: "Banana", note: "Black Sigatoka", crop: "banana" as CropId, url: "/samples/banana_sample.jpg" },
+    { name: "Tomato", crop: "tomato" as CropId, url: "/samples/tomato_sample.jpg" },
+    { name: "Potato", crop: "potato" as CropId, url: "/samples/potato_sample.jpg" },
+    { name: "Chilli", crop: "chilli" as CropId, url: "/samples/chilli_sample.jpg" },
+    { name: "Maize", crop: "maize" as CropId, url: "/samples/maize_sample.jpg" },
+    { name: "Banana", crop: "banana" as CropId, url: "/samples/banana_sample.jpg" },
   ];
 
   const tips = [
-    { icon: Leaf, text: "One leaf, filling the frame" },
-    { icon: Sun, text: "Daylight, no harsh shadow" },
-    { icon: Focus, text: "Hold steady, keep it sharp" },
+    { icon: Leaf, text: ml ? "ഒരു ഇല മാത്രം" : hi ? "एक पत्ती पास से" : "One leaf up close" },
+    { icon: Sun, text: ml ? "പകൽ വെളിച്ചം" : hi ? "दिन की हल्की रोशनी" : "Even daylight" },
+    { icon: Focus, text: ml ? "അനക്കാതെ പിടിക്കുക" : hi ? "फ़ोन स्थिर रखें" : "Hold steady" },
   ];
 
   return (
-    <div className="max-w-2xl mx-auto px-5 pt-8 sm:pt-12 animate-fade-up">
-      <PageHeader title={t.scan.title} subtitle={t.scan.subtitle} />
+    <div className="max-w-2xl mx-auto px-4 pt-5 sm:pt-10 animate-fade-up [overflow-wrap:anywhere]">
+      <PageHeader className="mb-5" title={t.scan.title} subtitle={ml ? "വിള ഉറപ്പാക്കി ഒരു ഇലയുടെ ഫോട്ടോ എടുക്കുക." : t.scan.subtitle} />
+
+      {/* Step 1 */}
+      <section className="mb-8">
+        <div className="flex items-start justify-between gap-3">
+          <StepLabel n={1} label={ml ? "വിള തിരഞ്ഞെടുക്കുക" : t.scan.step1} />
+          {offlineReady ? (
+            <Pill tone="brand" dot className="mt-0.5">{oc.ready}</Pill>
+          ) : (
+            offlineSupported() && (OFFLINE_CROPS as string[]).includes(selectedCropId) && (
+              <button
+                type="button"
+                onClick={onOpenOffline}
+                className="mt-0.5 inline-flex items-center gap-1.5 h-6 text-[12px] font-semibold text-brand hover:underline underline-offset-4"
+              >
+                <CloudDownload size={14} /> {ml ? "ഓഫ്‌ലൈനായി സൂക്ഷിക്കുക" : oc.saveForOffline}
+              </button>
+            )
+          )}
+        </div>
+        <div className={"grid grid-cols-3 sm:grid-cols-5 gap-2"}>
+          {CROPS_DATA.filter(c => c.supported).map((c) => {
+            const selected = selectedCropId === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => {
+                  if (selectedImage?.startsWith("/samples/") && selectedCropId !== c.id) onImageSelected(null);
+                  onSelectCrop(c.id);
+                }}
+                aria-pressed={selected}
+                className={cn(
+                  "relative flex items-center gap-1.5 px-1 rounded-2xl border text-center transition-all",
+                  "flex-col py-2",
+                  !selected && "bg-surface border-line hover:border-ink/30",
+                  selected && "bg-brand border-brand text-white shadow-soft"
+                )}
+              >
+                {c.id === "banana" ? <span aria-hidden="true" className="h-8 text-2xl">{c.icon}</span> : <img src={`/home3d/${c.id}.webp`} alt="" className="w-10 h-8 object-contain" />}
+                <span className={cn("text-[12px] font-semibold leading-snug max-w-full", selected ? "text-white" : "text-ink")}>
+                  {cropLabel(t, c.id, c.name).replace(/\s*\(.*\)/, "")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Step 2 */}
+      <section className="mb-6">
+        <StepLabel n={2} label={ml ? "ഫോട്ടോ ചേർക്കുക" : t.scan.step2} />
+
+        {isCameraActive ? (
+          <div className="relative rounded-3xl overflow-hidden bg-ink aspect-square mx-auto max-w-[min(100%,60svh)]">
+            <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+            <CameraGuide video={videoRef} />
+            <div className="absolute bottom-2 inset-x-0 flex items-center justify-center gap-5">
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="w-11 h-11 rounded-full bg-black/50 text-white backdrop-blur flex items-center justify-center"
+                aria-label={ml ? "ക്യാമറ അടയ്ക്കുക" : hi ? "कैमरा बंद करें" : "Close camera"}
+              >
+                <X size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={handleCapture}
+                className="w-[68px] h-[68px] rounded-full bg-white/30 backdrop-blur flex items-center justify-center active:scale-95 transition-transform"
+                aria-label={ml ? "ഫോട്ടോ എടുക്കുക" : hi ? "फ़ोटो लें" : "Take photo"}
+              >
+                <span className="w-14 h-14 rounded-full bg-white" />
+              </button>
+              <span className="w-11 h-11" />
+            </div>
+          </div>
+        ) : selectedImage ? (
+          <div className="relative rounded-3xl overflow-hidden bg-subtle border border-line">
+            <img src={selectedImage} alt="Selected leaf" className="w-full max-h-[min(290px,32svh)] object-contain mx-auto" />
+            <div className="absolute top-3 right-3 flex gap-2">
+              <Button size="sm" variant="secondary" className="bg-surface/90 backdrop-blur" onClick={() => { setFileError(null); onImageSelected(null); }}>
+                <RotateCcw size={14} /> {ml ? "മാറ്റുക" : hi ? "फ़ोटो बदलें" : "Change photo"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => fileRef.current?.click()}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileRef.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => { e.preventDefault(); setDragging(false); readFile(e.dataTransfer.files?.[0]); }}
+            className={cn(
+              "rounded-3xl border-2 border-dashed flex flex-col items-center justify-center text-center px-4 py-5 transition-colors",
+              dragging ? "border-brand bg-brand-soft/60" : "border-line-strong bg-surface hover:border-ink/30"
+            )}
+          >
+            <span className="w-10 h-10 rounded-xl bg-brand-soft text-brand flex items-center justify-center mb-2">
+              <ImagePlus size={24} />
+            </span>
+            <p className="font-semibold text-ink">{dragging ? t.scan.dropNotice : t.scan.noPhoto}</p>
+          </div>
+        )}
+
+        {selectedImage && !isCameraActive && guidance && (
+          <Notice tone={guidance.kind === "issue" ? "danger" : "warn"} icon={AlertTriangle} title={guidance.title} className="mt-3">
+            <ul className="space-y-1">
+              {guidance.messages.map((m) => <li key={m}>{m}</li>)}
+            </ul>
+            <Button size="sm" variant="secondary" className="mt-3" onClick={() => onImageSelected(null)}>
+              <RotateCcw size={14} /> {guidanceCopy.retake}
+            </Button>
+          </Notice>
+        )}
+
+        {selectedImage && !isCameraActive && (
+          <Button size="lg" className="w-full mt-3 whitespace-normal h-auto min-h-14" onClick={onStartAnalysis}>
+            <ScanLine size={18} /> {ml ? "ഇല പരിശോധിക്കുക" : t.scan.checkLeafBtn}
+          </Button>
+        )}
+
+        {!isCameraActive && !selectedImage && (
+          <div className="grid grid-cols-2 gap-2.5 mt-3">
+            <Button size="lg" className="px-2 whitespace-normal leading-snug text-sm h-auto min-h-13" onClick={startCamera}>
+              <Camera size={18} /> {t.scan.openCamera}
+            </Button>
+            <Button variant="secondary" size="lg" className="px-2 whitespace-normal leading-snug text-sm h-auto min-h-13" onClick={() => fileRef.current?.click()}>
+              <Upload size={18} /> {ml ? "ചിത്രം ചേർക്കുക" : t.scan.uploadPhoto}
+            </Button>
+          </div>
+        )}
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ""; }}
+        />
+
+        {(cameraError || fileError) && (
+          <Notice tone="warn" icon={AlertTriangle} className="mt-3">{fileError || cameraError}</Notice>
+        )}
+
+        {!selectedImage && !isCameraActive && <ul className="mt-4 grid grid-cols-3 gap-2">
+          {tips.map((tip) => (
+            <li key={tip.text} className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2 text-center sm:text-left text-[12px] leading-snug text-ink-2">
+              <tip.icon size={15} className="text-brand shrink-0 sm:mt-px" />
+              {tip.text}
+            </li>
+          ))}
+        </ul>}
+      </section>
 
       <a
         href="#/field"
@@ -540,166 +708,8 @@ function ScanView({
         <ChevronRight size={18} className="text-ink-3 shrink-0" />
       </a>
 
-      {/* Step 1 */}
-      <section className="mb-8">
-        <div className="flex items-start justify-between gap-3">
-          <StepLabel n={1} label={t.scan.step1} />
-          {offlineReady ? (
-            <Pill tone="brand" dot className="mt-0.5">{oc.ready}</Pill>
-          ) : (
-            offlineSupported() && (OFFLINE_CROPS as string[]).includes(selectedCropId) && (
-              <button
-                type="button"
-                onClick={onOpenOffline}
-                className="mt-0.5 inline-flex items-center gap-1.5 h-6 text-[12px] font-semibold text-brand hover:underline underline-offset-4"
-              >
-                <CloudDownload size={14} /> {oc.saveForOffline}
-              </button>
-            )
-          )}
-        </div>
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-          {CROPS_DATA.map((c) => {
-            const selected = selectedCropId === c.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                disabled={!c.supported}
-                onClick={() => onSelectCrop(c.id)}
-                aria-pressed={selected}
-                className={cn(
-                  "relative flex flex-col items-center gap-1.5 py-3 px-1 rounded-2xl border text-center transition-all",
-                  !c.supported && "border-dashed border-line-strong/70 opacity-45 cursor-not-allowed",
-                  c.supported && !selected && "bg-surface border-line hover:border-brand/40",
-                  selected && "bg-brand border-brand text-white shadow-soft"
-                )}
-              >
-                <span className="text-2xl leading-none">{c.icon}</span>
-                <span className={cn("text-[12px] font-semibold truncate max-w-full px-1", selected ? "text-white" : "text-ink")}>
-                  {cropLabel(t, c.id, c.name).replace(/\s*\(.*\)/, "")}
-                </span>
-                {!c.supported && <span className="text-[9.5px] font-semibold text-ink-3 -mt-1">Soon</span>}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Step 2 */}
-      <section className="mb-6">
-        <StepLabel n={2} label={t.scan.step2} />
-
-        {isCameraActive ? (
-          <div className="relative rounded-3xl overflow-hidden bg-ink aspect-[4/3]">
-            <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-            <div className="absolute inset-6 border-2 border-white/50 rounded-3xl pointer-events-none" />
-            <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-5">
-              <button
-                type="button"
-                onClick={stopCamera}
-                className="w-11 h-11 rounded-full bg-black/50 text-white backdrop-blur flex items-center justify-center"
-                aria-label="Close camera"
-              >
-                <X size={18} />
-              </button>
-              <button
-                type="button"
-                onClick={handleCapture}
-                className="w-[68px] h-[68px] rounded-full bg-white/30 backdrop-blur flex items-center justify-center active:scale-95 transition-transform"
-                aria-label="Take photo"
-              >
-                <span className="w-14 h-14 rounded-full bg-white" />
-              </button>
-              <span className="w-11 h-11" />
-            </div>
-          </div>
-        ) : selectedImage ? (
-          <div className="relative rounded-3xl overflow-hidden bg-subtle border border-line">
-            <img src={selectedImage} alt="Selected leaf" className="w-full max-h-[380px] object-contain mx-auto" />
-            <div className="absolute top-3 right-3 flex gap-2">
-              <Button size="sm" variant="secondary" className="bg-surface/90 backdrop-blur" onClick={() => fileRef.current?.click()}>
-                <RotateCcw size={14} /> Change
-              </Button>
-              <button
-                type="button"
-                onClick={() => onImageSelected(null)}
-                className="w-9 h-9 rounded-xl bg-surface/90 backdrop-blur border border-line text-ink flex items-center justify-center hover:text-danger"
-                aria-label="Remove photo"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => fileRef.current?.click()}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && fileRef.current?.click()}
-            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => { e.preventDefault(); setDragging(false); readFile(e.dataTransfer.files?.[0]); }}
-            className={cn(
-              "rounded-3xl border-2 border-dashed flex flex-col items-center justify-center text-center px-6 py-12 transition-colors",
-              dragging ? "border-brand bg-brand-soft/60" : "border-line-strong bg-surface hover:border-brand/40"
-            )}
-          >
-            <span className="w-14 h-14 rounded-2xl bg-brand-soft text-brand flex items-center justify-center mb-4">
-              <ImagePlus size={24} />
-            </span>
-            <p className="font-semibold text-ink">{dragging ? t.scan.dropNotice : t.scan.noPhoto}</p>
-            <p className="text-sm text-ink-2 mt-1 max-w-xs">{t.scan.photoAdvice}</p>
-          </div>
-        )}
-
-        {!isCameraActive && (
-          <div className="grid grid-cols-2 gap-2.5 mt-3">
-            <Button variant="secondary" size="lg" onClick={startCamera}>
-              <Camera size={18} /> {t.scan.openCamera}
-            </Button>
-            <Button variant="secondary" size="lg" onClick={() => fileRef.current?.click()}>
-              <Upload size={18} /> {t.scan.uploadPhoto}
-            </Button>
-          </div>
-        )}
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ""; }}
-        />
-
-        {selectedImage && !isCameraActive && guidance && (
-          <Notice tone={guidance.kind === "issue" ? "danger" : "warn"} icon={AlertTriangle} title={guidance.title} className="mt-3">
-            <ul className="space-y-1">
-              {guidance.messages.map((m) => <li key={m}>{m}</li>)}
-            </ul>
-            <Button size="sm" variant="secondary" className="mt-3" onClick={() => fileRef.current?.click()}>
-              <RotateCcw size={14} /> {guidanceCopy.retake}
-            </Button>
-          </Notice>
-        )}
-
-        {(cameraError || fileError) && (
-          <Notice tone="warn" icon={AlertTriangle} className="mt-3">{fileError || cameraError}</Notice>
-        )}
-
-        <ul className="mt-4 grid grid-cols-3 gap-2">
-          {tips.map((tip) => (
-            <li key={tip.text} className="flex flex-col sm:flex-row items-center sm:items-start gap-1.5 sm:gap-2 text-center sm:text-left text-[12px] leading-snug text-ink-2">
-              <tip.icon size={15} className="text-brand shrink-0 sm:mt-px" />
-              {tip.text}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Demo samples */}
-      <section className="mb-8">
-        <Eyebrow className="mb-3">{t.scan.orSelectDemo}</Eyebrow>
+      {!isCameraActive && <details className="mb-8">
+        <summary className="py-3 cursor-pointer text-sm text-brand font-semibold">{ml ? "ഉദാഹരണ ചിത്രം ഉപയോഗിക്കുക" : t.scan.orSelectDemo}</summary>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           {samples.map((s) => {
             const selected = selectedImage === s.url;
@@ -710,30 +720,19 @@ function ScanView({
                 onClick={() => { onSelectCrop(s.crop); onImageSelected(s.url); setFileError(null); }}
                 className={cn(
                   "flex items-center gap-2.5 p-2 rounded-2xl border text-left transition-colors",
-                  selected ? "border-brand bg-brand-soft/60 ring-1 ring-brand" : "border-line bg-surface hover:border-brand/40"
+                  selected ? "border-ink bg-surface" : "border-line bg-surface hover:border-ink/30"
                 )}
               >
                 <img src={s.url} alt={`${s.name} sample`} className="w-11 h-11 rounded-xl object-cover shrink-0" />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-ink truncate">{cropLabel(t, s.crop, s.name).replace(/\s*\(.*\)/, "")}</span>
-                  <span className="block text-[11px] text-ink-3 truncate">{s.note}</span>
+                  <span className="block text-[13px] font-semibold text-ink truncate">{cropLabel(t,s.crop,s.name)}</span>
+                  <span className="block text-[11px] text-ink-3 truncate">{ml ? "ഉദാഹരണം" : locale==="hi" ? "नमूना" : "Sample photo"}</span>
                 </span>
               </button>
             );
           })}
         </div>
-      </section>
-
-      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:static z-10">
-        <Button
-          size="lg"
-          className="w-full shadow-lift lg:shadow-none disabled:opacity-100 disabled:bg-subtle disabled:text-ink-3 disabled:shadow-none disabled:border disabled:border-line"
-          disabled={!selectedImage}
-          onClick={onStartAnalysis}
-        >
-          <ScanLine size={18} /> {t.scan.checkLeafBtn}
-        </Button>
-      </div>
+      </details>}
     </div>
   );
 }
@@ -1028,6 +1027,7 @@ function legacyResultFromScan(scan: ScanItem): FullAnalysisResult {
 
 function LeafSightAppContent() {
   const [view, setView] = useHashView();
+  const [pendingUpload, setPendingUpload] = useState<File | null>(null);
   const [selectedCropId, setSelectedCropId] = useState<CropId>("tomato");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [activeResult, setActiveResult] = useState<FullAnalysisResult | null>(null);
@@ -1043,33 +1043,47 @@ function LeafSightAppContent() {
   }, [view, selectedImage, setView]);
 
   const pickCrop = (id: CropId) => {
+    setSelectedImage(null);
     setSelectedCropId(id);
     setView("scan");
   };
 
   const handleAnalysisDone = useCallback((result: FullAnalysisResult) => {
+    setSelectedImage(null);
     setActiveResult(result);
     addScanFromResult(result);
     window.location.replace(`#/results`);
   }, [addScanFromResult]);
 
   const handleSelectScan = (scan: ScanItem) => {
+    setSelectedCropId(scan.cropId);
+    setSelectedImage(null);
     setActiveResult(scan.fullResult ?? legacyResultFromScan(scan));
     setView("results");
   };
 
   const latestResult = activeResult ?? scans[0]?.fullResult ?? null;
-  const dueCount = diary.carePlans.filter((cp) => getReminderStatus(cp.nextCheckAt).isDue).length;
+  const dueCount = diary.profiles.filter(plant => {
+    const plan = diary.carePlans.find(p => p.plantId === plant.id);
+    return plan && getReminderStatus(plan.nextCheckAt, diary.now).isDue;
+  }).length;
   const showChrome = view !== "analysis";
   // The story homepage has its own header and footer.
-  const showSiteBars = showChrome && view !== "home";
+  const showSiteBars = showChrome && view !== "home" && view !== "story";
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
       {showSiteBars && <TopNav view={view} setView={setView} />}
 
-      <main className={cn("flex-1", view === "home" ? "" : showChrome ? "pb-safe-nav lg:pb-16" : "pb-16")}>
+      <main className={cn("flex-1", view === "home" || view === "story" ? "" : showChrome ? "pb-safe-nav lg:pb-16" : "pb-16")}>
         {view === "home" && (
+          <FieldHome setView={setView} pickCrop={pickCrop} due={dueCount} upload={photo => {
+            setSelectedImage(null);
+            setPendingUpload(photo);
+            setView("scan");
+          }}/>
+        )}
+        {view === "story" && (
           <HomeExperience
             setView={setView}
             onPickCrop={pickCrop}
@@ -1092,6 +1106,8 @@ function LeafSightAppContent() {
         )}
         {view === "scan" && (
           <ScanView
+            pendingUpload={pendingUpload}
+            onUploadRead={setPendingUpload}
             selectedCropId={selectedCropId}
             onSelectCrop={setSelectedCropId}
             selectedImage={selectedImage}
@@ -1136,6 +1152,7 @@ function LeafSightAppContent() {
         )}
         {view === "diary" && (
           <PlantDiaryPanel
+            now={diary.now}
             profiles={diary.profiles}
             carePlans={diary.carePlans}
             entries={diary.entries}

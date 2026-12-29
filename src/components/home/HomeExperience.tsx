@@ -297,7 +297,7 @@ export function HomeExperience({ setView, onPickCrop, onTryPhoto }: HomeProps) {
 
       <header className="ls-hero" id="top">
         <nav className="ls-nav" aria-label={h.nav.main}>
-          <a className="ls-logo" href="#top" onClick={goTo('top')}><LogoMark />LeafSight</a>
+          <a className="ls-logo" href="#/home"><LogoMark />LeafSight</a>
           <a className="ls-navlink" href="#how" onClick={goTo('how')}>{h.nav.how}</a>
           <a className="ls-navlink" href="#crops" onClick={goTo('crops')}>{h.nav.crops}</a>
           <a className="ls-navlink" href="#accuracy" onClick={goTo('accuracy')}>{h.nav.accuracy}</a>

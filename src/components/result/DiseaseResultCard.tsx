@@ -170,7 +170,17 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
   const isBanana = crop.id === 'banana';
   const isPotatoBlight = disease.id === 'potato-early-blight' || disease.id === 'potato-late-blight';
   const hasTechnical = Boolean(primaryLeaf || classProbabilities.length > 0);
-  const meterTone = status.tone === 'warn' ? 'bg-warn' : status.tone === 'brand' ? 'bg-brand' : 'bg-danger';
+  const ml = locale === 'ml';
+  const hi = locale === 'hi';
+  const nextStep = isUncertain
+    ? ml ? 'ഒരു ഇലയുടെ വ്യക്തമായ ചിത്രം വീണ്ടും എടുക്കുക. ഈ ഫലം മാത്രം നോക്കി ചികിത്സിക്കരുത്.' : hi ? 'दिन की रोशनी में एक पत्ती की नई तस्वीर लें। इलाज से पहले पुष्टि करें।' : 'Take another photo of one leaf in daylight. Wait for a clearer result before treating.'
+    : isHealthy
+      ? ml ? 'ഇലയുടെ അടിഭാഗവും അടുത്തുള്ള ചെടികളും പരിശോധിക്കുക.' : hi ? 'पत्ती की निचली सतह और आसपास के पौधों को देखें।' : 'Check the underside of the leaf and look at nearby plants too.'
+      : ml ? 'ലക്ഷണങ്ങൾ ഒത്തുനോക്കുക. ചികിത്സയ്ക്ക് മുമ്പ് കൃഷി ഓഫീസറോട് ചോദിക്കുക.' : hi ? 'लक्षण जाँचें और इलाज से पहले कृषि अधिकारी से पूछें।' : 'Compare the signs below with your plant. Ask a local agriculture officer before treating.';
+  const recheck = isUncertain
+    ? ml ? 'ഇപ്പോൾ തന്നെ' : hi ? 'अभी नई तस्वीर लें' : 'Now, with a clearer photo'
+    : ml ? 'മൂന്ന് ദിവസത്തിനകം. മാറ്റം കണ്ടാൽ നേരത്തേ പരിശോധിക്കുക.' : hi ? 'तीन दिन में या बदलाव दिखते ही' : 'Within 3 days, sooner if you see a change';
+  const certainty = ml ? (isUncertain ? 'ഉറപ്പില്ല' : confidence >= 85 ? 'കൂടുതൽ സാധ്യത' : confidence >= 65 ? 'സാധ്യതയുണ്ട്' : 'കുറഞ്ഞ സാധ്യത') : hi ? (isUncertain ? 'निश्चित नहीं' : confidence >= 85 ? 'बहुत संभव' : confidence >= 65 ? 'संभावना है' : 'संभव') : confidenceWords(confidence, isUncertain);
 
   const viewModes: Array<{ id: typeof viewMode; label: string }> = [
     { id: 'original', label: 'Photo' },
@@ -185,46 +195,41 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
       <Card as="section" className="overflow-hidden">
         {/* grid-cols-1 (minmax(0,1fr)) stops the column growing to the widest button and pushing the card off small phones. */}
         <div className="grid grid-cols-1 md:grid-cols-[0.85fr_1fr]">
-          <div className="relative bg-subtle aspect-[4/3] md:aspect-auto md:min-h-[360px]">
-            <img src={imageUrl} alt={`${t.results.imageAnalyzed}: ${crop.name}`} className="absolute inset-0 w-full h-full object-cover" />
+          <div className="relative bg-subtle aspect-[2/1] md:aspect-auto md:min-h-[360px]">
+            <img src={imageUrl} alt={`${t.results.imageAnalyzed}: ${crop.name}`} className="absolute inset-0 w-full h-full object-contain" />
             <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-surface/90 backdrop-blur text-[12px] font-semibold text-ink">
               <span>{crop.icon}</span> {crop.name}
             </div>
           </div>
 
-          <div className="min-w-0 p-6 sm:p-8 flex flex-col">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Eyebrow>{isUncertain ? t.results.uncertainCondition : t.results.diseaseClassification}</Eyebrow>
-              <Pill tone={status.tone} dot>{status.label}</Pill>
+          <div className="p-5 sm:p-7 flex flex-col min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Eyebrow>{ml ? 'പരിശോധനാഫലം' : t.results.diseaseClassification}</Eyebrow>
+              <Pill tone={status.tone} dot>{ml ? isUncertain ? 'വ്യക്തമല്ല' : isHealthy ? 'ആരോഗ്യമുള്ളതായി തോന്നുന്നു' : 'ശ്രദ്ധ വേണം' : hi ? isUncertain ? 'नतीजा साफ़ नहीं है' : isHealthy ? 'स्वस्थ दिखती है' : 'ध्यान दें' : status.label}</Pill>
             </div>
-
-            <h1 className="mt-3 text-[30px] sm:text-[36px] leading-[1.08] font-extrabold text-ink tracking-[-0.02em] break-words">
-              {disease.name}
+            <h1 className="mt-3 text-[27px] sm:text-[32px] leading-tight font-bold text-ink break-words">
+              {isUncertain ? (ml ? 'കൂടുതൽ വ്യക്തമായ ചിത്രം വേണം' : hi ? 'साफ़ तस्वीर चाहिए' : 'We need a clearer photo') : isHealthy ? (ml ? 'രോഗലക്ഷണങ്ങൾ കണ്ടില്ല' : hi ? 'बीमारी के स्पष्ट लक्षण नहीं दिखे' : 'No clear signs of disease') : disease.name}
             </h1>
-            {disease.scientificName && <p className="mt-1 text-sm italic text-ink-3">{disease.scientificName}</p>}
-
-            <div className="mt-6">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-semibold text-ink">{confidenceWords(confidence, isUncertain)}</span>
-                <span className="font-mono text-ink-2">{confidence.toFixed(1)}%</span>
-              </div>
-              <div className="mt-2 h-2 rounded-full bg-subtle overflow-hidden">
-                <div className={cn('h-full rounded-full transition-all duration-700', meterTone)} style={{ width: `${Math.min(100, Math.max(2, confidence))}%` }} />
-              </div>
-            </div>
-
+            <p className="text-sm mt-2 text-ink-2">
+              {isUncertain && <>{ml ? 'സാധ്യത' : hi ? 'संभावित मिलान' : 'Possible match'} · {disease.name} · </>}
+              {certainty} · {ml ? 'മോഡൽ സ്കോർ' : hi ? 'मॉडल का स्कोर' : 'Model score'} {confidence.toFixed(1)}%
+            </p>
             {/* On every chilli answer, healthy or not: this model is wrong more often than right, even when it looks sure. */}
             {isChilli && (
               <Notice tone="warn" icon={AlertTriangle} title={chilliNote.title} className="mt-5">{chilliNote.body}</Notice>
             )}
 
-            <p className="mt-5 text-[15px] leading-relaxed text-ink-2">{status.hint}</p>
-
-            {/* Buttons sit side by side when they fit and wrap to the next line when they don't, so none can
-                stick out of the card on any screen width (or in longer Hindi/Malayalam labels). */}
-            <div className="mt-auto pt-6 flex flex-wrap gap-2.5">
-              {onCreateCarePlan && (
-                <Button size="lg" className="flex-auto" onClick={() => onCreateCarePlan(result)}>
+            <dl className="mt-4 space-y-3 text-[15px] leading-relaxed text-ink-2">
+              <div><dt className="font-bold text-ink">{ml ? 'ഇനി എന്തു ചെയ്യണം?' : hi ? 'अब क्या करें' : 'What to do now'}</dt><dd>{nextStep}</dd></div>
+              <div><dt className="font-bold text-ink">{ml ? 'വീണ്ടും എപ്പോൾ പരിശോധിക്കണം?' : hi ? 'दोबारा कब जाँचें' : 'When to check again'}</dt><dd>{recheck}</dd></div>
+            </dl>
+            <div className="mt-auto pt-5 flex flex-wrap gap-2.5">
+              {isUncertain ? (
+                <Button size="lg" onClick={onScanAnother} className="flex-auto px-3 whitespace-normal">
+                  <RotateCcw size={17}/>{t.scan.retake}
+                </Button>
+              ) : onCreateCarePlan && (
+                <Button size="lg" className="flex-auto px-3 whitespace-normal" onClick={() => onCreateCarePlan(result)}>
                   <CalendarPlus size={18} /> {rc.startCarePlan}
                 </Button>
               )}
@@ -267,11 +272,6 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
                   ))}
                 </div>
               )}
-              <div className="mt-4">
-                <Button size="sm" variant="secondary" onClick={onScanAnother}>
-                  <RotateCcw size={14} /> Retake photo
-                </Button>
-              </div>
             </div>
           </div>
         </Card>
@@ -340,17 +340,9 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
       )}
 
       {/* 3. What to do now */}
-      {disease.generalManagement.length > 0 && (
-        <Card as="section" className="p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-5">
-            <span className="w-10 h-10 rounded-xl bg-brand-soft text-brand flex items-center justify-center">
-              <ListChecks className="w-5 h-5" />
-            </span>
-            <div>
-              <h2 className="text-xl font-bold text-ink">{t.results.management}</h2>
-              <p className="text-sm text-ink-3">{rc.generalGuidance}</p>
-            </div>
-          </div>
+      {!isUncertain && disease.generalManagement.length > 0 && (
+        <Disclosure title={t.results.management} icon={ListChecks}>
+          <p className="text-sm my-3 text-ink-2">{rc.generalGuidance}</p>
           <ol className="space-y-3">
             {disease.generalManagement.map((action, idx) => (
               <li key={idx} className="flex items-start gap-4">
@@ -361,7 +353,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
               </li>
             ))}
           </ol>
-        </Card>
+        </Disclosure>
       )}
 
       {onFindKvk && <KvkLinkCard onOpen={onFindKvk} />}
@@ -385,7 +377,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
               </ul>
             </Card>
           )}
-          {disease.preventativeMeasures.length > 0 && (
+          {!isUncertain && disease.preventativeMeasures.length > 0 && (
             <Card as="section" className="p-6">
               <div className="flex items-center gap-2.5 mb-4">
                 <Sprout className="w-[18px] h-[18px] text-ink-2" />

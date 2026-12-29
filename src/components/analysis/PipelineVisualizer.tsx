@@ -15,7 +15,7 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
   imageUrl,
   stages
 }) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const download = useModelDownload();
   const mb = (b: number) => (b / 1048576).toFixed(1);
 
@@ -83,7 +83,7 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
   return (
     <div className="grid md:grid-cols-[0.9fr_1fr] gap-8 md:gap-12 items-start animate-fade-up">
       {/* Photo under analysis */}
-      <div className="relative rounded-3xl overflow-hidden bg-ink aspect-square md:sticky md:top-8">
+      <div className="relative rounded-3xl overflow-hidden bg-ink aspect-[4/3] md:aspect-square md:sticky md:top-8">
         <img src={imageUrl} alt="Leaf being checked" className="w-full h-full object-cover opacity-90" />
         {!failed && progress < 100 && (
           <div className="absolute inset-x-0 h-0.5 bg-lime shadow-[0_0_18px_5px_rgb(185_224_122/0.55)] animate-scan" />
@@ -99,14 +99,14 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
           {progress < 100 ? `${progress}%` : '100%'}
         </p>
         <h1 className="text-[28px] sm:text-[32px] leading-tight font-bold text-ink">
-          {t.pipeline.evaluating.replace('...', '')}
+          {locale === 'ml' ? 'ഇല പരിശോധിക്കുന്നു…' : t.pipeline.evaluating}
         </h1>
-        <p className="mt-2 text-[15px] text-ink-2">This usually takes a few seconds. Keep this screen open.</p>
+        <p className="mt-2 text-[15px] text-ink-2">{locale === 'ml' ? 'ഈ സ്ക്രീൻ തുറന്ന് വയ്ക്കുക.' : locale === 'hi' ? 'जाँच पूरी होने तक यह स्क्रीन खुली रखें।' : 'Keep this screen open while we check your photo.'}</p>
 
         {download && (
           <div className="mt-5 rounded-2xl border border-line bg-surface p-4" role="status" aria-live="polite">
             <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="font-semibold text-ink">Downloading AI model (first time only)</span>
+              <span className="font-semibold text-ink">{locale === 'ml' ? 'ആദ്യ ഉപയോഗത്തിനുള്ള ഡൗൺലോഡ്' : locale === 'hi' ? 'पहली जाँच की तैयारी हो रही है' : 'Getting ready for your first check'}</span>
               <span className="font-mono text-ink-2 shrink-0">
                 {download.totalBytes ? `${mb(download.loadedBytes)} of ${mb(download.totalBytes)} MB` : `${mb(download.loadedBytes)} MB`}
               </span>
@@ -127,7 +127,8 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
           />
         </div>
 
-        <ol className="mt-8 space-y-1">
+        <details className="mt-6"><summary className="text-sm font-medium cursor-pointer text-brand">{locale === "ml" ? "സാങ്കേതിക വിവരങ്ങൾ" : locale === "hi" ? "तकनीकी जानकारी" : "Technical details"}</summary>
+        <ol className="mt-3 space-y-1">
           {stages.map((stage) => {
             const Icon = getStageIcon(stage.id);
             const isCompleted = stage.status === 'completed';
@@ -181,7 +182,7 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
               </li>
             );
           })}
-        </ol>
+        </ol></details>
       </div>
     </div>
   );

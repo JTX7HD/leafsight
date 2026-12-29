@@ -49,14 +49,16 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
               {this.state.error?.message || 'A browser cache or initialization issue occurred while loading LeafSight.'}
             </p>
             <button
-              onClick={() => {
+              onClick={async () => {
                 try {
-                  localStorage.clear();
-                  sessionStorage.clear();
+                  // Preserve saved scans, diary entries and language preferences.
                   if ('caches' in window) {
-                    caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+                    const names = await caches.keys();
+                    const appCaches = names.filter(k => k.startsWith('agrivision-shell-') || k.startsWith('agrivision-assets-'));
+                    await Promise.all(appCaches.map(k => caches.delete(k)));
                   }
-                  navigator.serviceWorker?.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+                  const worker = await navigator.serviceWorker?.getRegistration();
+                  await worker?.unregister();
                 } catch {
                   // ignore
                 }

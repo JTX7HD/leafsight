@@ -17,6 +17,7 @@ import { cn } from '../ui/styles';
 import { confidenceWords, statusFromResult } from '../../utils/assessmentStatus';
 import { DiagnosisReportButton } from '../report/DiagnosisReport';
 import { ShareResultButton } from '../report/ShareResultButton';
+import { KvkLinkCard } from '../kvk/KvkView';
 import { getChilliNote } from '../../data/chilliNote';
 import { getResultCopy } from './resultCopy';
 import { useDevMode } from '../../utils/devMode';
@@ -25,6 +26,7 @@ interface DiseaseResultCardProps {
   result: FullAnalysisResult;
   onScanAnother: () => void;
   onGoToDashboard: () => void;
+  onFindKvk?: () => void;
   onAskAgriChat?: (result: FullAnalysisResult) => void;
   onCreateCarePlan?: (result: FullAnalysisResult) => void;
 }
@@ -33,6 +35,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
   result,
   onScanAnother,
   onGoToDashboard,
+  onFindKvk,
   onAskAgriChat,
   onCreateCarePlan
 }) => {
@@ -184,7 +187,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-[0.85fr_1fr]">
           <div className="relative bg-subtle aspect-[4/3] md:aspect-auto md:min-h-[360px]">
             <img src={imageUrl} alt={`${t.results.imageAnalyzed}: ${crop.name}`} className="absolute inset-0 w-full h-full object-cover" />
-            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/90 backdrop-blur text-[12px] font-semibold text-ink">
+            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-surface/90 backdrop-blur text-[12px] font-semibold text-ink">
               <span>{crop.icon}</span> {crop.name}
             </div>
           </div>
@@ -361,6 +364,8 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
         </Card>
       )}
 
+      {onFindKvk && <KvkLinkCard onOpen={onFindKvk} />}
+
       {/* 4. Confirm + prevent */}
       {(disease.commonSymptoms.length > 0 || disease.preventativeMeasures.length > 0) && (
         <div className="grid md:grid-cols-2 gap-5">
@@ -477,7 +482,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
                       />
                     )}
                     {isInteractiveSegmenting && (
-                      <div className="absolute inset-0 bg-white/50 backdrop-blur-[2px] flex items-center justify-center rounded-xl">
+                      <div className="absolute inset-0 bg-surface/50 backdrop-blur-[2px] flex items-center justify-center rounded-xl">
                         <span className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-surface text-sm text-ink shadow-soft">
                           <Loader2 className="w-4 h-4 animate-spin text-brand" /> Updating mask…
                         </span>

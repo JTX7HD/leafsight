@@ -33,7 +33,7 @@ const SHELL_FILES = [
   '/home3d/tomato.webp', '/home3d/chilli.webp', '/home3d/potato.webp', '/home3d/maize.webp', '/home3d/leaf.webp',
   '/home/leaf.webp', '/home/leaf-ai.webp', '/home/leaf3d-s.webp', '/home/leaf-relief.webp', '/home/leaf-data.webp', '/home/leaf-soft.webp',
   '/home/crop-tomato.webp', '/home/crop-potato.webp', '/home/crop-banana.webp', '/home/crop-chilli.webp', '/home/crop-maize.webp',
-  '/demo/potato/early-blight-02-outdoor.webp',
+  '/demo/potato/early-blight-02-outdoor.webp', '/data/kvk.json',
   '/samples/tomato_sample.jpg', '/samples/potato_sample.jpg', '/samples/chilli_sample.jpg', '/samples/maize_sample.jpg',
 ];
 

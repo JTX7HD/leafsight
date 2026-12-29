@@ -14,6 +14,126 @@ export interface DemoPhoto {
 
 export const DEMO_PHOTOS: DemoPhoto[] = [
   {
+    "url": "/demo/banana/black-sigatoka-01-outdoor.webp",
+    "crop": "banana",
+    "answer": "Black Sigatoka",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/black-sigatoka-02-outdoor.webp",
+    "crop": "banana",
+    "answer": "Black Sigatoka",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/black-sigatoka-03-outdoor.webp",
+    "crop": "banana",
+    "answer": "Black Sigatoka",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/black-sigatoka-04-outdoor.webp",
+    "crop": "banana",
+    "answer": "Black Sigatoka",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/black-sigatoka-05-outdoor.webp",
+    "crop": "banana",
+    "answer": "Black Sigatoka",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/fusarium-wilt-01-outdoor.webp",
+    "crop": "banana",
+    "answer": "Fusarium (Panama) Wilt",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/fusarium-wilt-02-outdoor.webp",
+    "crop": "banana",
+    "answer": "Fusarium (Panama) Wilt",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/fusarium-wilt-03-outdoor.webp",
+    "crop": "banana",
+    "answer": "Fusarium (Panama) Wilt",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/fusarium-wilt-04-outdoor.webp",
+    "crop": "banana",
+    "answer": "Fusarium (Panama) Wilt",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/fusarium-wilt-05-outdoor.webp",
+    "crop": "banana",
+    "answer": "Fusarium (Panama) Wilt",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/healthy-01-outdoor.webp",
+    "crop": "banana",
+    "answer": "Healthy",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/healthy-02-outdoor.webp",
+    "crop": "banana",
+    "answer": "Healthy",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/healthy-03-outdoor.webp",
+    "crop": "banana",
+    "answer": "Healthy",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/healthy-04-outdoor.webp",
+    "crop": "banana",
+    "answer": "Healthy",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
+    "url": "/demo/banana/healthy-05-outdoor.webp",
+    "crop": "banana",
+    "answer": "Healthy",
+    "setting": "outdoor",
+    "source": "Tanzania banana photos (Harvard Dataverse LQUWXW, CC0), held-out test photos",
+    "maySeenInTraining": false
+  },
+  {
     "url": "/demo/chilli/healthy-01-outdoor.webp",
     "crop": "chilli",
     "answer": "Healthy",

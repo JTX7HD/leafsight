@@ -79,6 +79,10 @@
   --blight:#f5d327;
   --lesion:#5b2f1a;
   --ink:#0b2a1b;
+  /* The pale sections flip in dark mode; --ink stays dark because it also sits on yellow. */
+  --pale-ink:#0b2a1b;
+  --pale-soft:#3d5a41;
+  --warn-ink:#8a3b00;
   --pad:clamp(20px, 5vw, 80px);
   background: var(--canopy);
   color: var(--ink);
@@ -362,12 +366,13 @@
 }
 .ls-crops {
   background: var(--under);
+  color: var(--pale-ink);
 }
 .ls-crops ul {
   margin-top: clamp(36px, 5vw, 72px);
 }
 .ls-crops li {
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--pale-ink);
 }
 .ls-crops li button {
   text-align: left;
@@ -403,7 +408,7 @@
 }
 .ls-cknows b,
 .ls-cfound i {
-  color: #3d5a41;
+  color: var(--pale-soft);
   font-size: 16px;
   font-style: normal;
   font-weight: 420;
@@ -421,6 +426,108 @@
   width: 100%;
   height: auto;
 }
+.ls-cwarn {
+  color: var(--warn-ink);
+  grid-column: 1/-1;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: .95em;
+  font-weight: 600;
+  line-height: 1.35;
+  display: flex;
+}
+.ls-cwarn svg {
+  flex-shrink: 0;
+}
+.ls-navend {
+  pointer-events: auto;
+  color: #f2f7e9;
+  background: #0b2519d9;
+  border-radius: 999px;
+  padding-left: 10px;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  display: flex;
+}
+.ls-navlang {
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 17px;
+  display: inline-flex;
+}
+.ls-theme {
+  border-radius: 999px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  display: grid;
+}
+.ls-theme:hover,
+.ls-navlang:hover {
+  text-underline-offset: 6px;
+  text-decoration: underline;
+}
+.ls-acc {
+  background: var(--canopy);
+  color: #f2f7e9;
+}
+.ls-acc ul {
+  margin-top: clamp(36px, 5vw, 72px);
+}
+.ls-acc li {
+  border-top: 2px solid #ffffff40;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr) minmax(0, 4fr);
+  gap: 14px clamp(24px, 4vw, 64px);
+  padding: 26px 0 30px;
+  display: grid;
+}
+.ls-acc h3 {
+  font-size: clamp(30px, 3.4vw, 54px);
+  font-weight: 700;
+  font-stretch: 82%;
+  line-height: 1;
+}
+.ls-tests {
+  gap: 20px;
+  display: grid;
+}
+.ls-tests p {
+  line-height: 1.35;
+}
+.ls-tests b {
+  color: var(--blight);
+  margin-right: 6px;
+  font-size: 1.5em;
+  font-weight: 700;
+}
+.ls-tests i {
+  background: linear-gradient(var(--blight) 0 0) left / calc(var(--v) * 100%) 100% no-repeat, #ffffff26;
+  height: 10px;
+  margin-top: 8px;
+  display: block;
+}
+.ls-tests .weak b {
+  color: #ffa680;
+}
+.ls-tests .weak i {
+  background: linear-gradient(#ff8b5c 0 0) left / calc(var(--v) * 100%) 100% no-repeat, #ffffff26;
+}
+.ls-accnote {
+  color: #cfe0ca;
+  font-size: .92em;
+  line-height: 1.45;
+}
+.ls-accfoot {
+  max-width: 62ch;
+  margin-top: 28px;
+}
+.ls-accfoot a {
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
 .ls-advice {
   background: var(--blight);
 }
@@ -435,7 +542,7 @@
   font-weight: 700;
 }
 .ls-cols li {
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid;
   padding: 16px 0;
 }
 .ls-cols ul {
@@ -485,7 +592,7 @@
   padding-top: 0 !important;
 }
 .ls-more dl {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 40px clamp(28px, 5vw, 80px);
   margin: clamp(36px, 5vw, 72px) 0;
   display: grid;
@@ -513,7 +620,7 @@
 }
 .ls-end {
   background: var(--under) !important;
-  color: var(--ink) !important;
+  color: var(--pale-ink) !important;
   padding-bottom: 40px !important;
 }
 .ls-end h2 {
@@ -536,7 +643,7 @@
   position: relative;
 }
 .ls-end footer {
-  color: #3d5a41;
+  color: var(--pale-soft);
   grid-template-columns: 1fr 1fr;
   gap: 16px 48px;
   margin-top: clamp(80px, 11vw, 160px);
@@ -576,6 +683,7 @@
   position: absolute;
 }
 .is3d .ls-crops,
+.is3d .ls-acc,
 .is3d .ls-advice,
 .is3d .ls-lang,
 .is3d .ls-more {
@@ -689,7 +797,13 @@
   .ls-nav {
     color: var(--ink);
     background: #f5d327fc;
-    padding-block: 14px 10px;
+    gap: 8px;
+    padding-block: 8px 6px;
+  }
+  .ls-navend {
+    color: inherit;
+    background: none;
+    padding: 0;
   }
   .ls-logo svg {
     color: inherit;
@@ -764,6 +878,7 @@
   .ls-cknows {
     grid-column: 1/-1;
   }
+  .ls-acc li,
   .ls-cols,
   .ls-more dl,
   .ls-end footer {
@@ -815,6 +930,58 @@
     display: block;
     position: relative;
   }
+}
+/* Dark mode: the pale and yellow sections turn dark; the green ones already are. */
+[data-theme="dark"] .ls {
+  --canopy:#0b2519;
+  --under:#101a14;
+  --pale-ink:#eaf2e2;
+  --pale-soft:#a6bda6;
+  --warn-ink:#ffc37a;
+}
+[data-theme="dark"] .ls-advice {
+  color: #f4ecc6;
+  background: #211e08;
+}
+[data-theme="dark"] .ls-advice :is(h2, h3) {
+  color: var(--blight);
+}
+@media (width <= 860px) {
+  [data-theme="dark"] .ls-nav {
+    color: #f2f7e9;
+    background: var(--canopy);
+  }
+  [data-theme="dark"] .ls-logo svg {
+    color: var(--blight);
+  }
+}
+/* Malayalam and Hindi need taller lines and no squeezed letters, or their vowel signs get cut off. */
+.ls:is(:lang(ml), :lang(hi)) :is(h1, h2, h3),
+.ls:is(:lang(ml), :lang(hi)) .ls-cname {
+  letter-spacing: 0;
+  max-width: none;
+  line-height: 1.22;
+}
+.ls:is(:lang(ml), :lang(hi)) .ls-ask h1 {
+  max-width: 9em;
+  font-size: clamp(40px, 5vw, 84px);
+}
+.ls:is(:lang(ml), :lang(hi)) h2 {
+  max-width: 18ch;
+  font-size: clamp(33px, 4.4vw, 72px);
+}
+.ls:is(:lang(ml), :lang(hi)) .ls-end h2 {
+  max-width: 12ch;
+  font-size: clamp(38px, 6vw, 100px);
+}
+.ls:is(:lang(ml), :lang(hi)) .ls-cname {
+  font-size: clamp(32px, 4vw, 64px);
+}
+.ls:is(:lang(ml), :lang(hi)) .ls-cname span {
+  font-size: max(.36em, 15px);
+}
+.ls:is(:lang(ml), :lang(hi)) .ls-btn {
+  line-height: 1.25;
 }
 @media (prefers-reduced-motion: reduce) {
   .ls *,

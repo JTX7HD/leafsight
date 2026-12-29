@@ -1,6 +1,7 @@
 /** Checks the diagnosis report content and the calendar reminder file. Run: npx tsx scripts/test_report_and_reminders.ts */
 import { buildDiagnosisReport, getReportCopy } from '../src/services/report/diagnosisReport';
 import { buildCarePlanFromScan, buildReminderIcs } from '../src/services/diary/plantDiaryService';
+import { buildShareText } from '../src/components/report/ShareResultButton';
 import { DISEASES_KNOWLEDGE_BASE } from '../src/data/diseasesData';
 
 let pass = 0, fail = 0;
@@ -29,6 +30,11 @@ ok('Hindi report uses Hindi headings', hi.title === 'पत्ती जाँ�
 const fr = buildDiagnosisReport(base, getReportCopy('fr' as any), now);
 ok('other languages fall back to English', fr.title === 'Leaf diagnosis report');
 ok('missing sources are stated, not hidden', (disease.sources?.length ?? 0) > 0 ? r.noSourcesNote === null : r.noSourcesNote !== null);
+
+const chilli = buildDiagnosisReport({ ...base, crop: { id: 'chilli', name: 'Chilli' } }, getReportCopy('en'), now);
+ok('chilli report always carries the less-reliable warning', /31 of 81/.test(chilli.cautionNotice ?? ''));
+ok('other crops do not carry the chilli warning', r.cautionNotice === null);
+ok('shared chilli message carries the warning', /less reliable/.test(buildShareText({ ...base, crop: { id: 'chilli', name: 'Chilli' } })));
 
 const plan = buildCarePlanFromScan({ plantId: 'p1', result: base, nowIso: '2026-12-18T10:00:00.000Z' });
 const ics = buildReminderIcs(plan, 'Banana Plot, North', '2026-12-18T10:00:00.000Z');

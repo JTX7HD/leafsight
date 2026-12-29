@@ -4,6 +4,7 @@ import { Button, Card } from '../ui/primitives';
 import { cn } from '../ui/styles';
 import { useTranslation } from '../../i18n/i18nContext';
 import type { Locale } from '../../i18n/types';
+import { askLocation, savedLocation, type LocationError } from '../../utils/location';
 import { checkLateBlight, forecastUrl, type BlightCheck } from '../../services/weather/blightRisk';
 
 /**
@@ -11,7 +12,6 @@ import { checkLateBlight, forecastUrl, type BlightCheck } from '../../services/w
  * Location is asked for only when the farmer taps the button, and is kept on this device only,
  * rounded to about 1 km. Weather comes from Open-Meteo (free, no key).
  */
-const LOC_KEY = 'agrivision_weather_location';
 const CACHE_KEY = 'agrivision_weather_check';
 const CACHE_MS = 3 * 60 * 60 * 1000;
 
@@ -120,7 +120,7 @@ export function WeatherRiskCard() {
   const c = COPY[locale] ?? EN;
   const [check, setCheck] = useState<BlightCheck | null>(() => readJson<Saved>(CACHE_KEY)?.check ?? null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<LocationError | null>(null);
 
   const run = async (lat: number, lon: number) => {
     setBusy(true);
@@ -139,27 +139,21 @@ export function WeatherRiskCard() {
     }
   };
 
-  const askLocation = () => {
-    if (!('geolocation' in navigator)) return setError('unsupported');
+  const locate = async () => {
     setBusy(true);
     setError(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const loc = { lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100 };
-        localStorage.setItem(LOC_KEY, JSON.stringify(loc));
-        run(loc.lat, loc.lon);
-      },
-      (err) => {
-        setBusy(false);
-        setError(err.code === err.PERMISSION_DENIED ? 'denied' : 'failed');
-      },
-      { maximumAge: 60 * 60 * 1000, timeout: 15000 }
-    );
+    try {
+      const loc = await askLocation();
+      await run(loc.lat, loc.lon);
+    } catch (e) {
+      setBusy(false);
+      setError(e as LocationError);
+    }
   };
 
   // The farmer already chose to check once: refresh quietly when the saved result is old.
   useEffect(() => {
-    const loc = readJson<{ lat: number; lon: number }>(LOC_KEY);
+    const loc = savedLocation();
     const saved = readJson<Saved>(CACHE_KEY);
     if (loc && (!saved || Date.now() - saved.at > CACHE_MS) && navigator.onLine) run(loc.lat, loc.lon);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -193,9 +187,9 @@ export function WeatherRiskCard() {
           {check && <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-3">{c.title}</p>}
           <h2 className="font-semibold text-ink leading-snug">{heading}</h2>
           <p className="text-sm text-ink-2 mt-1 leading-relaxed">{body}</p>
-          {error && <p className="text-sm text-danger mt-2">{c[error as 'denied' | 'failed' | 'unsupported']}</p>}
+          {error && <p className="text-sm text-danger mt-2">{c[error]}</p>}
           <div className="flex flex-wrap items-center gap-3 mt-3">
-            <Button size="sm" variant={check ? 'secondary' : 'primary'} onClick={askLocation} disabled={busy}>
+            <Button size="sm" variant={check ? 'secondary' : 'primary'} onClick={locate} disabled={busy}>
               {check ? <RefreshCw size={15} className={busy ? 'animate-spin' : ''} /> : <MapPin size={15} />}
               {busy ? c.checking : check ? c.refresh : c.checkBtn}
             </Button>

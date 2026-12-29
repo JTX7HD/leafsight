@@ -1,0 +1,12 @@
+.kvk-map { font-family: inherit; }
+.kvk-pin {
+  background: #1f6b43;
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 1px 5px rgb(0 0 0 / .45);
+  font: 700 13px/24px var(--font-sans);
+  text-align: center;
+}
+[data-theme="dark"] .kvk-map .leaflet-tile-pane { filter: brightness(.72) contrast(1.05) saturate(.8); }
+[data-theme="dark"] .kvk-map { background: #1f2923; }

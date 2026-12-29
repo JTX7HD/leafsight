@@ -3,7 +3,7 @@ import {
   Camera, Upload, Home, LayoutGrid, ScanLine, History as HistoryIcon,
   ChevronRight, Layers, ArrowRight, Menu, X, RotateCcw,
   MessageSquare, Sprout, Sun, Focus, Leaf, ImagePlus,
-  CalendarClock, Cpu, Trash2, AlertTriangle, ArrowLeft, CloudDownload,
+  CalendarClock, Cpu, Trash2, AlertTriangle, ArrowLeft, CloudDownload, MapPin,
 } from "lucide-react";
 import type { CropId, FullAnalysisResult, ScanItem, PipelineStageStatus } from "./models/types";
 import { CROPS_DATA, getCropById } from "./data/cropsData";
@@ -21,6 +21,9 @@ import { PipelineVisualizer } from "./components/analysis/PipelineVisualizer";
 import { useDevMode, useDevModeHold } from "./utils/devMode";
 import { WeatherRiskCard } from "./components/weather/WeatherRiskCard";
 import { FieldCheckView } from "./components/fieldCheck/FieldCheckView";
+import { KvkLinkCard, KvkView } from "./components/kvk/KvkView";
+import { getKvkCopy } from "./components/kvk/kvkCopy";
+import { ThemeToggle } from "./components/common/ThemeToggle";
 import { getFieldCheckCopy } from "./components/fieldCheck/fieldCheckCopy";
 // Researcher tool: loaded only when developer mode is on, so farmers never download it.
 const TrainingControlPanel = lazy(() =>
@@ -49,7 +52,7 @@ import { confidenceWords, shortDiseaseName, statusFromScan } from "./utils/asses
 /* ---------------------------------------------------------
    ROUTING (hash based, so the browser Back button works)
 --------------------------------------------------------- */
-const VIEWS = ["home", "dashboard", "scan", "analysis", "results", "agrichat", "diary", "history", "offline", "demo", "field"] as const;
+const VIEWS = ["home", "dashboard", "scan", "analysis", "results", "agrichat", "diary", "history", "offline", "demo", "field", "kvk"] as const;
 type View = (typeof VIEWS)[number];
 type SetView = (v: View) => void;
 
@@ -146,6 +149,7 @@ function TopNav({ view, setView }: { view: View; setView: SetView }) {
 
         <div className="flex items-center gap-2">
           <LanguageSelector compact />
+          <ThemeToggle className="w-9 h-9 shrink-0 rounded-full border border-line bg-surface text-ink flex items-center justify-center hover:border-brand/30 transition-colors" />
           <Button size="sm" className="hidden lg:inline-flex" onClick={() => setView("scan")}>
             <Camera size={15} /> {t.nav.scan}
           </Button>
@@ -180,6 +184,17 @@ function TopNav({ view, setView }: { view: View; setView: SetView }) {
                 </button>
               );
             })}
+            <button
+              onClick={() => setView("kvk")}
+              aria-current={view === "kvk" ? "page" : undefined}
+              className={cn(
+                "col-span-2 flex items-center gap-3 h-12 px-3.5 rounded-xl text-sm font-medium text-left",
+                view === "kvk" ? "bg-surface border border-line text-ink" : "text-ink-2 hover:bg-subtle"
+              )}
+            >
+              <MapPin size={18} className={view === "kvk" ? "text-brand" : "text-ink-3"} />
+              {getKvkCopy(locale).menu}
+            </button>
             <button
               onClick={() => setView("offline")}
               aria-current={view === "offline" ? "page" : undefined}
@@ -252,6 +267,7 @@ function BottomNav({ view, setView }: { view: View; setView: SetView }) {
 }
 
 function Footer() {
+  const { locale } = useTranslation();
   const secretTap = useSecretDemoTap();
   const devHold = useDevModeHold();
   return (
@@ -262,6 +278,7 @@ function Footer() {
           <span>LeafSight — decision support for farmers. Not a substitute for an agronomist.</span>
         </div>
         <div className="flex items-center gap-5">
+          <a href="#/kvk" className="hover:text-ink">{getKvkCopy(locale).menu}</a>
           <a href="#/offline" className="hover:text-ink">Offline, install &amp; updates</a>
           <span className="font-mono text-xs select-none" onClick={secretTap} {...devHold}>Version {APP_VERSION}</span>
         </div>
@@ -352,7 +369,7 @@ function DashboardView({
               <span className="block font-display text-2xl font-bold">{t.dashboard.scanLeaf}</span>
               <span className="block text-sm text-white/75 mt-1">{t.dashboard.scanLeafSub}</span>
             </span>
-            <span className="w-10 h-10 rounded-full bg-white text-brand flex items-center justify-center group-hover:translate-x-1 transition-transform">
+            <span className="w-10 h-10 rounded-full bg-white text-forest flex items-center justify-center group-hover:translate-x-1 transition-transform">
               <ArrowRight size={18} />
             </span>
           </span>
@@ -380,6 +397,7 @@ function DashboardView({
       </div>
 
       <WeatherRiskCard />
+      <KvkLinkCard onOpen={() => setView("kvk")} className="-mt-6 mb-10" />
 
       <section className="mb-10">
         <SectionTitle title={t.dashboard.selectCropToScan} />
@@ -600,13 +618,13 @@ function ScanView({
           <div className="relative rounded-3xl overflow-hidden bg-subtle border border-line">
             <img src={selectedImage} alt="Selected leaf" className="w-full max-h-[380px] object-contain mx-auto" />
             <div className="absolute top-3 right-3 flex gap-2">
-              <Button size="sm" variant="secondary" className="bg-white/90 backdrop-blur" onClick={() => fileRef.current?.click()}>
+              <Button size="sm" variant="secondary" className="bg-surface/90 backdrop-blur" onClick={() => fileRef.current?.click()}>
                 <RotateCcw size={14} /> Change
               </Button>
               <button
                 type="button"
                 onClick={() => onImageSelected(null)}
-                className="w-9 h-9 rounded-xl bg-white/90 backdrop-blur border border-line text-ink flex items-center justify-center hover:text-danger"
+                className="w-9 h-9 rounded-xl bg-surface/90 backdrop-blur border border-line text-ink flex items-center justify-center hover:text-danger"
                 aria-label="Remove photo"
               >
                 <X size={16} />
@@ -875,6 +893,7 @@ function ResultsView({
   return (
     <div className="max-w-5xl mx-auto px-5 pt-6 sm:pt-10">
       <DiseaseResultCard
+            onFindKvk={() => setView("kvk")}
         result={result}
         onScanAnother={() => setView("scan")}
         onGoToDashboard={() => setView("dashboard")}
@@ -1149,6 +1168,7 @@ function LeafSightAppContent() {
           />
         )}
         {view === "offline" && <OfflinePanel />}
+        {view === "kvk" && <KvkView />}
         {view === "demo" && (
           <DemoPhotosView
             onPick={(photo) => {

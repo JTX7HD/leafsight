@@ -88,7 +88,7 @@ export const PipelineVisualizer: React.FC<PipelineVisualizerProps> = ({
         {!failed && progress < 100 && (
           <div className="absolute inset-x-0 h-0.5 bg-lime shadow-[0_0_18px_5px_rgb(185_224_122/0.55)] animate-scan" />
         )}
-        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/90 backdrop-blur text-[12px] font-semibold text-ink">
+        <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-surface/90 backdrop-blur text-[12px] font-semibold text-ink">
           <span>{crop.icon}</span> {crop.name}
         </div>
       </div>

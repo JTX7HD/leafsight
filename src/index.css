@@ -37,6 +37,13 @@
   --color-brand-soft: #e6f0e9;
   --color-brand-ink: #0e3a24;
   --color-lime: #b9e07a;
+  /* Colours used as text can differ from the same colour used as a fill (dark mode needs both). */
+  --text-color-brand: var(--color-brand);
+  --text-color-warn: var(--color-warn);
+  --text-color-danger: var(--color-danger);
+  --text-color-info: var(--color-info);
+  /* bg-ink is always a dark panel with white text on it, in both modes. */
+  --background-color-ink: #141a15;
 
   --color-warn: #9a5b00;
   --color-warn-soft: #fbf1df;
@@ -66,6 +73,35 @@
   }
 }
 
+/* Dark mode: same names, darker surfaces. Set on <html> by index.html and src/utils/theme.ts. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0f1512;
+  --color-surface: #18201b;
+  --color-subtle: #222c26;
+  --color-line: #2d3831;
+  --color-line-strong: #45534a;
+  --color-ink: #eef2ec;
+  --color-ink-2: #bdc7be;
+  --color-ink-3: #93a096;
+  --color-brand: #2a7a50;
+  --color-brand-strong: #226642;
+  --color-brand-soft: #1b3527;
+  --color-brand-ink: #b3e0c4;
+  --color-warn: #a86200;
+  --color-warn-soft: #33270f;
+  --color-danger: #c93a2e;
+  --color-danger-soft: #3b1d1a;
+  --color-info: #2a76a8;
+  --color-info-soft: #172b3a;
+  --text-color-brand: #7fd0a1;
+  --text-color-warn: #f2bd66;
+  --text-color-danger: #ff9d91;
+  --text-color-info: #92c8ee;
+  --background-color-ink: #2b362f;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
@@ -82,7 +118,7 @@
     @apply bg-brand text-white;
   }
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--text-color-brand);
     outline-offset: 2px;
   }
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]) {
@@ -141,6 +177,8 @@
 /* Printable diagnosis report: hidden on screen, the only thing shown when printing (see DiagnosisReport.tsx) */
 #agri-report { display: none; }
 @media print {
+  :root { color-scheme: light !important; }
+  html, body { background: #fff !important; }
   body.printing-report > *:not(#agri-report) { display: none !important; }
   body.printing-report #agri-report { display: block !important; color: #111; background: #fff; font-family: system-ui, sans-serif; font-size: 12pt; line-height: 1.45; padding: 0; }
   #agri-report h1 { font-size: 20pt; margin: 0 0 2pt; }

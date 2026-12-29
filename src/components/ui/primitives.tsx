@@ -8,13 +8,13 @@ import { buttonClasses, cn, type ButtonSize, type ButtonVariant } from './styles
 export function LeafMark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="var(--color-brand)" />
+      <rect width="64" height="64" rx="16" fill="#1f6b43" />
       {/* LeafSight mark: a leaf that is also an eye. Keep in step with public/favicon.svg. */}
       <path d="M8 40C17 20 39 12 56 18C51 38 31 50 8 40Z" fill="var(--color-lime)" />
       <path d="M8 40L4.5 43.5" stroke="var(--color-lime)" strokeWidth="3" strokeLinecap="round" />
-      <path d="M11 38.5C24 32 38 25 52 19.5" stroke="var(--color-brand)" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="32" cy="30" r="9" fill="var(--color-brand)" />
-      <circle cx="32" cy="30" r="4.2" fill="var(--color-brand-ink)" />
+      <path d="M11 38.5C24 32 38 25 52 19.5" stroke="#1f6b43" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="32" cy="30" r="9" fill="#1f6b43" />
+      <circle cx="32" cy="30" r="4.2" fill="#0e3a24" />
       <circle cx="35" cy="27" r="2.2" fill="#fff" />
     </svg>
   );

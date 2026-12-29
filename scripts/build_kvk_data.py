@@ -55,6 +55,8 @@ NOW = {
     'Ahamednagar': 'Ahilyanagar', 'Ahmednagar': 'Ahilyanagar', 'Kuchchh': 'Kutch', 'Kanker': 'Uttar Bastar Kanker', 'Rajanandangaon': 'Rajnandgaon',
     'Ahoknagar': 'Ashoknagar', 'Badwani': 'Barwani', 'Tuticorin': 'Thoothukudi', 'Villupuram': 'Viluppuram', 'Anantapur': 'Anantapuramu',
     'Ramanagram': 'Ramanagara', 'Bellary': 'Ballari', 'Mysore': 'Mysuru', 'Belgaum': 'Belagavi', 'Alleppey': 'Alappuzha', 'Wynad': 'Wayanad',
+    'Bandipor': 'Bandipore', 'Bandipora': 'Bandipore', 'Maharajganj': 'Mahrajganj', 'Shravasti': 'Sharavasti', 'Nawadah': 'Nawada', 'Middle Andman': 'North and Middle Andaman',
+    'Morigaon': 'Marigaon', 'Koloriang': 'Kurung Kumey', 'Kawardha': 'Kabirdham', 'Korea': 'Koriya', 'Shivpur': 'Shivpuri',
     'Palghat': 'Palakkad', 'Kasaragode': 'Kasaragod',
 }
 NOW_IN = {('Maharashtra', 'Raigarh'): 'Raigad', ('Maharashtra', 'Aurangabad'): 'Chhatrapati Sambhajinagar', ('Odisha', 'Jaipur'): 'Jajpur'}
@@ -170,10 +172,12 @@ def main():
     out, odd = [], []
     for i, r in enumerate(recs):
         centre = None
-        for hit in dists.get(f"{r['district']}|{r['state']}", []):
-            if hit['address'].get('state') and same_state(hit, r['state']) and hit.get('category') in ('boundary', 'place'):
-                centre = where(hit)
-                break
+        hits = [h for h in dists.get(f"{r['district']}|{r['state']}", []) if h['address'].get('state') and same_state(h, r['state'])]
+        # A whole district first, then the town or sub-district of that name. Never a village, suburb or park of the same name.
+        for level in ('state_district', 'town', 'city', 'county', 'municipality'):
+            for hit in hits:
+                if hit['addresstype'] == level and centre is None:
+                    centre = where(hit)
         pos, kind = None, 'none'
         for hit in pins.get(r['pin'], []):
             if not same_state(hit, r['state']):

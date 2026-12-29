@@ -141,7 +141,7 @@ export const CorrectionModal: React.FC<CorrectionModalProps> = ({
   const selectedClass = selectedClassIndex !== null ? supportedClasses.find((c) => c.index === selectedClassIndex) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
       <div className="relative w-full max-w-2xl bg-surface border border-line rounded-3xl shadow-lift overflow-hidden my-8">
         
         {/* Header */}

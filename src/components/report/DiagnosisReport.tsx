@@ -14,7 +14,7 @@ export const DiagnosisReportButton: React.FC<{ result: FullAnalysisResult; class
   const { locale } = useTranslation();
   const copy = getReportCopy(locale);
   const [now] = useState(() => new Date());
-  const data = buildDiagnosisReport(result, copy, now);
+  const data = buildDiagnosisReport(result, copy, now, locale);
 
   useEffect(() => {
     const done = () => document.body.classList.remove('printing-report');
@@ -48,6 +48,7 @@ export const DiagnosisReportButton: React.FC<{ result: FullAnalysisResult; class
             </table>
           </div>
           {data.unclearNotice && <p className="report-warn">{data.unclearNotice}</p>}
+          {data.cautionNotice && <p className="report-warn">{data.cautionNotice}</p>}
           {data.sections.map((s) => (
             <section key={s.heading}>
               <h2>{s.heading}</h2>

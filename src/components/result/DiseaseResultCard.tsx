@@ -17,6 +17,7 @@ import { cn } from '../ui/styles';
 import { confidenceWords, statusFromResult } from '../../utils/assessmentStatus';
 import { DiagnosisReportButton } from '../report/DiagnosisReport';
 import { ShareResultButton } from '../report/ShareResultButton';
+import { getChilliNote } from '../../data/chilliNote';
 import { getResultCopy } from './resultCopy';
 import { useDevMode } from '../../utils/devMode';
 
@@ -160,6 +161,8 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
     ? result.classifierInfo.evaluationStatus === 'experimental'
     : crop.id !== 'tomato';
   // The potato model often swaps early and late blight, sometimes above 90% (see POTATO_CONFIDENCE_THRESHOLD).
+  const isChilli = crop.id === 'chilli';
+  const chilliNote = getChilliNote(locale);
   const isMaize = crop.id === 'maize';
   const isBanana = crop.id === 'banana';
   const isPotatoBlight = disease.id === 'potato-early-blight' || disease.id === 'potato-late-blight';
@@ -206,6 +209,11 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
                 <div className={cn('h-full rounded-full transition-all duration-700', meterTone)} style={{ width: `${Math.min(100, Math.max(2, confidence))}%` }} />
               </div>
             </div>
+
+            {/* On every chilli answer, healthy or not: this model is wrong more often than right, even when it looks sure. */}
+            {isChilli && (
+              <Notice tone="warn" icon={AlertTriangle} title={chilliNote.title} className="mt-5">{chilliNote.body}</Notice>
+            )}
 
             <p className="mt-5 text-[15px] leading-relaxed text-ink-2">{status.hint}</p>
 
@@ -266,7 +274,7 @@ export const DiseaseResultCard: React.FC<DiseaseResultCardProps> = ({
         </Card>
       )}
 
-      {isExperimentalModel && !isBanana && (
+      {isExperimentalModel && !isBanana && !isChilli && (
         <Notice tone="warn" icon={FlaskConical} title={`The ${crop.name.split(' (')[0].toLowerCase()} model is still being tested`}>
           In our own checks this model made frequent mistakes, sometimes with high confidence. Treat this result as a
           first guess only, and confirm with your local agriculture officer (KVK) before buying any treatment.

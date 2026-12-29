@@ -3,6 +3,7 @@ import { Share2 } from 'lucide-react';
 import type { FullAnalysisResult } from '../../models/types';
 import { useTranslation } from '../../i18n/i18nContext';
 import type { Locale } from '../../i18n/types';
+import { getChilliNote } from '../../data/chilliNote';
 import { Button } from '../ui/primitives';
 
 /**
@@ -56,7 +57,7 @@ const COPY: Partial<Record<Locale, Copy>> = {
   },
 };
 
-export function buildShareText(result: FullAnalysisResult, c: Copy = EN, appUrl = 'https://leafsight-sepia.vercel.app'): string {
+export function buildShareText(result: FullAnalysisResult, c: Copy = EN, appUrl = 'https://leafsight-sepia.vercel.app', locale: Locale = 'en'): string {
   const lines = [
     `🌿 ${c.heading}`,
     `${c.crop}: ${result.crop.name}`,
@@ -64,6 +65,7 @@ export function buildShareText(result: FullAnalysisResult, c: Copy = EN, appUrl 
     `${c.confidence}: ${result.confidence.toFixed(0)}%`,
   ];
   if (result.uncertainty?.isUncertain) lines.push(`⚠️ ${c.unclear}`);
+  if (result.crop.id === 'chilli') lines.push(`⚠️ ${getChilliNote(locale).title}`);
   const steps = (result.disease.generalManagement ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 3);
   if (steps.length) lines.push('', `${c.steps}:`, ...steps.map((s) => `• ${s}`));
   lines.push('', c.disclaimer, appUrl);
@@ -86,7 +88,7 @@ export const ShareResultButton: React.FC<{ result: FullAnalysisResult; className
   const [busy, setBusy] = useState(false);
 
   const share = async () => {
-    const text = buildShareText(result, c);
+    const text = buildShareText(result, c, undefined, locale);
     setBusy(true);
     try {
       if (navigator.share) {

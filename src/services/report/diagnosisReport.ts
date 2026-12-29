@@ -9,6 +9,7 @@
  */
 import type { FullAnalysisResult } from '../../models/types';
 import type { Locale } from '../../i18n/types';
+import { getChilliNote } from '../../data/chilliNote';
 
 export interface ReportCopy {
   title: string;
@@ -84,6 +85,8 @@ export interface ReportData {
   generatedAt: string;
   rows: { label: string; value: string }[];
   unclearNotice: string | null;
+  /** Shown on every report for a crop whose model is known to be weak (chilli), however sure it looked. */
+  cautionNotice: string | null;
   sections: { heading: string; items: string[] }[];
   modelNote: string | null;
   sources: { text: string; url: string }[];
@@ -95,8 +98,9 @@ export interface ReportData {
 
 const clean = (lines: string[] | undefined): string[] => (lines ?? []).map((l) => l.trim()).filter(Boolean);
 
-export function buildDiagnosisReport(result: FullAnalysisResult, copy: ReportCopy, now: Date = new Date()): ReportData {
+export function buildDiagnosisReport(result: FullAnalysisResult, copy: ReportCopy, now: Date = new Date(), locale: Locale = 'en'): ReportData {
   const unclear = Boolean(result.uncertainty?.isUncertain);
+  const chilli = getChilliNote(locale);
   const rows = [
     { label: copy.crop, value: result.crop.name },
     { label: copy.result, value: result.disease.name },
@@ -127,6 +131,7 @@ export function buildDiagnosisReport(result: FullAnalysisResult, copy: ReportCop
     generatedAt: `${copy.generated}: ${now.toLocaleString()}`,
     rows,
     unclearNotice: unclear ? copy.unclear : null,
+    cautionNotice: result.crop.id === 'chilli' ? `${chilli.title} ${chilli.body}` : null,
     sections,
     modelNote: result.classifierInfo?.evaluationNote?.trim() || null,
     sources,

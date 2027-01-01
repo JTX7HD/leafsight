@@ -189,8 +189,8 @@ export function WeatherRiskCard() {
           <p className="text-sm text-ink-2 mt-1 leading-relaxed">{body}</p>
           {error && <p className="text-sm text-danger mt-2">{c[error]}</p>}
           <div className="flex flex-wrap items-center gap-3 mt-3">
-            <Button size="sm" variant={check ? 'secondary' : 'primary'} onClick={locate} disabled={busy}>
-              {check ? <RefreshCw size={15} className={busy ? 'animate-spin' : ''} /> : <MapPin size={15} />}
+            <Button size="sm" className="max-w-full h-auto min-h-9 py-1.5 whitespace-normal text-left leading-snug" variant={check ? 'secondary' : 'primary'} onClick={locate} disabled={busy}>
+              {check ? <RefreshCw size={15} className={cn('shrink-0', busy && 'animate-spin')} /> : <MapPin size={15} className="shrink-0" />}
               {busy ? c.checking : check ? c.refresh : c.checkBtn}
             </Button>
           </div>
